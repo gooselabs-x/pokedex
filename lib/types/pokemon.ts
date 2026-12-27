@@ -218,3 +218,10 @@ export const TYPE_BG_COLORS: Record<PokemonTypeName, string> = {
   steel: 'bg-slate-400 text-neutral-950',
   fairy: 'bg-pink-300 text-neutral-950',
 };
+
+/** Answer of /api/pokemon/[id]: the card of a Pokemon in one piece */
+export interface PokemonCardData {
+  pokemon: Pokemon;
+  species: PokemonSpecies;
+  evolutionChain: EvolutionChain | null;
+}

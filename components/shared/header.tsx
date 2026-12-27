@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ComponentProps } from 'react';
 import Image from 'next/image';
 import { HoverLink } from '@/components/shared/hover-link';
 import { usePathname } from 'next/navigation';
@@ -31,13 +31,19 @@ const appNavLinks = [
   { href: '/quiz', label: 'Quiz' },
 ];
 
-// Navigation links for landing page (anchor links)
+// Navigation links for landing page: its sections and the wall
 const landingNavLinks = [
   { href: '#features', label: 'Features' },
   { href: '#pokemon', label: 'Pokemon' },
+  { href: '/wall', label: 'Wall' },
   { href: '#faq', label: 'FAQ' },
   { href: '#testimonials', label: 'Trainers' },
 ];
+
+/** A section of the page scrolls there as the browser does it, another page opens without a reload. */
+function LandingLink({ href, ...props }: ComponentProps<'a'> & { href: string }) {
+  return href.startsWith('#') ? <a href={href} {...props} /> : <HoverLink href={href} {...props} />;
+}
 
 export function Header({ variant = 'default' }: HeaderProps) {
   const pathname = usePathname();
@@ -71,21 +77,22 @@ export function Header({ variant = 'default' }: HeaderProps) {
             </HoverLink>
 
             {/* Desktop Navigation */}
-            <nav className="hidden md:flex items-center gap-6">
+            <nav className="hidden md:flex items-center gap-4 lg:gap-6">
               {navLinks.map((link) => (
-                <a
+                <LandingLink
                   key={link.href}
                   href={link.href}
                   className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
                 >
                   {link.label}
-                </a>
+                </LandingLink>
               ))}
             </nav>
 
             <div className="flex items-center gap-2 sm:gap-3">
               <ImageStyleToggle />
-              <HoverLink href="/quiz" className="hidden sm:block">
+              {/* Between the phone menu and a wide screen the links need this room */}
+              <HoverLink href="/quiz" className="hidden sm:block md:hidden lg:block">
                 <Button variant="outline" size="sm">Play Quiz</Button>
               </HoverLink>
               <HoverLink href="/pokemon" className="hidden sm:block">
@@ -114,14 +121,14 @@ export function Header({ variant = 'default' }: HeaderProps) {
                   </SheetHeader>
                   <nav className="flex flex-col gap-2 mt-6">
                     {navLinks.map((link) => (
-                      <a
+                      <LandingLink
                         key={link.href}
                         href={link.href}
                         onClick={() => setMobileMenuOpen(false)}
                         className="py-3 px-4 rounded-lg text-sm font-medium text-muted-foreground hover:bg-muted transition-colors"
                       >
                         {link.label}
-                      </a>
+                      </LandingLink>
                     ))}
                     <div className="border-t my-4" />
                     <HoverLink href="/pokemon" onClick={() => setMobileMenuOpen(false)}>

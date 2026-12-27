@@ -22,7 +22,8 @@ This is a Pokedex web application built with Next.js 16 (App Router), React 19, 
 |-------|-------------|
 | `/` | Home page with Pokemon grid, search, and type filter |
 | `/pokemon/[id]` | Pokemon detail page with stats, evolution, moves |
-| `/wall` | Endless draggable wall of all Pokemon |
+| `/wall` | Endless draggable wall of all Pokemon, a press opens the card in a popup |
+| `/api/pokemon/[id]` | Card of one Pokemon for the popup, from the server cache |
 | `/quiz` | "Who's That Pokemon?" silhouette guessing game |
 
 ## Project Structure
@@ -60,6 +61,7 @@ stores/                → filter-store, compare-store, quiz-store (Zustand)
 | `PokemonGrid` | `components/pokemon/` | Infinite scroll grid with filtering |
 | `PokemonCard` | `components/pokemon/` | Card for grid (memoized) |
 | `PokemonDetail` | `components/pokemon/` | Full pokemon info page |
+| `PokemonDialog` | `components/pokemon/` | The same card over a wall. Its address is `/pokemon/[id]` (history API), Back closes it |
 | `CompareDialog` | `components/pokemon/` | Side-by-side comparison modal |
 | `PokemonSearch` | `components/pokemon/` | Debounced search input |
 | `TypeFilter` | `components/shared/` | 18 type filter buttons |
