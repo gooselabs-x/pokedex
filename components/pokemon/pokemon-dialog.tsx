@@ -6,12 +6,16 @@ import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-quer
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { ComparePanel } from '@/components/pokemon/compare-dialog';
 import { PokemonInfo, PokemonInfoSkeleton, PokemonStripe } from '@/components/pokemon/pokemon-detail';
+import { POPUP_BODY, POPUP_FOOTER, POPUP_FRAME } from '@/components/pokemon/popup-frame';
 import { usePokemon } from '@/hooks/use-pokemon';
 import { extractEvolutionChainId } from '@/lib/api/pokeapi';
 import { cardIdOfClick } from '@/lib/card-link';
 import { TOTAL_POKEMON } from '@/lib/constants/generations';
 import type { PokemonCardData } from '@/lib/types/pokemon';
+import { cn } from '@/lib/utils';
+import { useCompareStore } from '@/stores/compare-store';
 
 /** Takes the whole card from our server and puts it where usePokemon looks for its parts. */
 async function loadCard(queryClient: QueryClient, id: string) {
@@ -27,11 +31,22 @@ async function loadCard(queryClient: QueryClient, id: string) {
   return true;
 }
 
-/** The card of a Pokemon over the wall. The address is the one of its page, so it can be shared, and Back closes the card. */
+/**
+ * The card of a Pokemon over the list. The address is the one of its page, so it can be shared, and Back closes the card.
+ * The comparison opens in the same popup instead of the card: there is never a popup over a popup.
+ */
 export function PokemonDialog({ id }: { id: string | null }) {
-  // The card stays in the closing dialog until the animation ends
-  const [shown, setShown] = useState(id);
-  if (id && id !== shown) setShown(id);
+  const { isOpen: comparing, setIsOpen: setComparing, setInCard } = useCompareStore();
+
+  // What was open stays in the closing dialog until the animation ends
+  const [shown, setShown] = useState({ id, comparing });
+  if (id && (id !== shown.id || comparing !== shown.comparing)) setShown({ id, comparing });
+
+  const isOpen = id !== null;
+  useEffect(() => {
+    setInCard(isOpen);
+    return () => setInCard(false);
+  }, [isOpen, setInCard]);
 
   const opener = useRef<Element | null>(null);
   const closing = useRef(false);
@@ -55,7 +70,7 @@ export function PokemonDialog({ id }: { id: string | null }) {
   }
 
   return (
-    <Dialog open={id !== null} onOpenChange={(open) => !open && close()}>
+    <Dialog open={isOpen} onOpenChange={(open) => !open && close()}>
       <DialogContent
         aria-describedby={undefined}
         onClickCapture={openInside}
@@ -70,9 +85,13 @@ export function PokemonDialog({ id }: { id: string | null }) {
           // The pictures of the wall are not in the Tab order, only a link from the list takes the focus back
           if (opener.current instanceof HTMLElement && opener.current.tabIndex >= 0) opener.current.focus();
         }}
-        className="flex h-[min(46rem,calc(100dvh-2rem))] flex-col gap-0 overflow-hidden rounded-xl bg-card p-0 sm:max-w-2xl"
+        className={POPUP_FRAME}
       >
-        {shown && <DialogCard key={shown} id={shown} />}
+        {shown.comparing ? (
+          <ComparePanel closeLabel="Back to the card" onClose={() => setComparing(false)} />
+        ) : (
+          shown.id && <DialogCard key={shown.id} id={shown.id} />
+        )}
       </DialogContent>
     </Dialog>
   );
@@ -96,7 +115,7 @@ function DialogCard({ id }: { id: string }) {
   );
 }
 
-const BODY = 'min-h-0 flex-1 overflow-y-auto overscroll-contain py-6 pl-8 pr-6 [&>:first-child]:pr-8';
+const BODY = cn(POPUP_BODY, 'py-6 pl-8 pr-6 [&>:first-child]:pr-8');
 
 function LoadingCard() {
   return (
@@ -138,7 +157,7 @@ function LoadedCard({ id }: { id: string }) {
 
 function Neighbours({ id }: { id: number }) {
   return (
-    <div className="flex justify-between border-t py-2 pl-5 pr-3">
+    <div className={POPUP_FOOTER}>
       {id > 1 ? (
         <Button variant="ghost" asChild>
           <Link href={`/pokemon/${id - 1}`} prefetch={false}>

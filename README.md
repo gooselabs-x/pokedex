@@ -29,7 +29,7 @@ Modern Pokedex application built with Next.js 16, React 19, and TypeScript.
 |-------|-------------|
 | `/` | Home page with Pokemon grid, search, and type filter |
 | `/pokemon/[id]` | Pokemon detail page with stats, evolution, moves |
-| `/wall` | Endless draggable wall of all Pokemon |
+| `/pokemon/wall` | The same list as an endless draggable wall |
 | `/quiz` | "Who's That Pokemon?" silhouette guessing game |
 
 ## Project Structure

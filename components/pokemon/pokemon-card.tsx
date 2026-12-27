@@ -10,13 +10,16 @@ import { cn } from '@/lib/utils';
 
 interface PokemonCardProps {
   pokemon: PokemonSummary;
+  /** The list opens the card itself (CardsInPopup), so the page of the Pokemon is not loaded in advance */
+  popup?: boolean;
 }
 
-export const PokemonCard = memo(function PokemonCard({ pokemon }: PokemonCardProps) {
+export const PokemonCard = memo(function PokemonCard({ pokemon, popup }: PokemonCardProps) {
+  const Tag = popup ? 'a' : HoverLink;
   const primaryType = pokemon.types[0]?.type.name as PokemonTypeName;
 
   return (
-    <HoverLink href={`/pokemon/${pokemon.id}`}>
+    <Tag href={`/pokemon/${pokemon.id}`}>
       <div className="group relative flex items-center justify-between rounded-2xl p-4 pr-2 bg-card border transition-all hover:shadow-lg hover:scale-[1.02]">
         {/* Color accent stripe */}
         <div className={cn('absolute left-0 top-0 bottom-0 w-1.5 rounded-l-2xl', TYPE_BG_COLORS[primaryType])} />
@@ -60,6 +63,6 @@ export const PokemonCard = memo(function PokemonCard({ pokemon }: PokemonCardPro
           />
         </div>
       </div>
-    </HoverLink>
+    </Tag>
   );
 });

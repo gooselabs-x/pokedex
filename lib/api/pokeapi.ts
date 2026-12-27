@@ -1,3 +1,5 @@
+import { TOTAL_POKEMON } from '@/lib/constants/generations';
+import { POKEMON_TYPES } from '@/lib/types/pokemon';
 import type {
   Pokemon,
   PokemonListResponse,
@@ -70,18 +72,9 @@ export async function getPokemon(idOrName: string | number): Promise<Pokemon> {
 }
 
 /**
- * Получить имя и типы покемона: больше карточке в списке не нужно
+ * Номера покемонов одного типа и место этого типа у каждого (первый тип главный)
  */
-export async function getPokemonSummary(idOrName: string | number): Promise<PokemonSummary> {
-  const { id, name, types } = await getPokemon(idOrName);
-  return { id, name, types };
-}
-
-/**
- * Получить список покемонов по типу
- * Возвращает список имен покемонов данного типа, отсортированный по ID
- */
-export async function getPokemonByType(type: PokemonTypeName): Promise<string[]> {
+async function getTypeMembers(type: PokemonTypeName): Promise<{ id: number; slot: number }[]> {
   const response = await fetch(`${BASE_URL}/type/${type}`);
 
   if (!response.ok) {
@@ -89,19 +82,40 @@ export async function getPokemonByType(type: PokemonTypeName): Promise<string[]>
   }
 
   const data: TypeResponse = await response.json();
+  return data.pokemon.map(({ pokemon, slot }) => ({ id: extractPokemonIdFromUrl(pokemon.url), slot }));
+}
 
-  // Извлекаем имена и сортируем по ID покемона
-  const pokemonList = data.pokemon
-    .map((entry) => {
-      const id = extractPokemonIdFromUrl(entry.pokemon.url);
-      return { name: entry.pokemon.name, id };
-    })
-    // Фильтруем только оригинальных покемонов (ID <= 1025, исключаем формы)
-    .filter((p) => p.id <= 1025)
-    .sort((a, b) => a.id - b.id)
-    .map((p) => p.name);
+/** Повторить запрос: один сбой из 19 не должен оставить сайт без списка */
+async function withRetries<T>(request: () => Promise<T>, attempts = 4): Promise<T> {
+  try {
+    return await request();
+  } catch (error) {
+    if (attempts <= 1) throw error;
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    return withRetries(request, attempts - 1);
+  }
+}
 
-  return pokemonList;
+/**
+ * Весь список: номер, имя и типы каждого покемона. 19 запросов вместо одного на каждую из 1025 карточек
+ */
+export async function getAllPokemon(): Promise<PokemonSummary[]> {
+  const [names, members] = await Promise.all([
+    withRetries(() => getSpeciesNames(TOTAL_POKEMON)),
+    Promise.all(POKEMON_TYPES.map((type) => withRetries(() => getTypeMembers(type)))),
+  ]);
+  const types = names.map((): PokemonSummary['types'] => []);
+
+  for (const place of [1, 2]) {
+    members.forEach((list, index) => {
+      for (const { id, slot } of list) {
+        // Номера больше 1025 это другие формы тех же покемонов
+        if (slot === place && id <= names.length) types[id - 1].push({ type: { name: POKEMON_TYPES[index] } });
+      }
+    });
+  }
+
+  return names.map((name, index) => ({ id: index + 1, name, types: types[index] }));
 }
 
 /**

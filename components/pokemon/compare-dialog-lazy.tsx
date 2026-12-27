@@ -8,7 +8,7 @@ const load = () => import('./compare-dialog').then((m) => m.CompareDialog);
 const CompareDialog = dynamic(load, { ssr: false });
 
 /**
- * The header is on every page, and the dialog brings the charts and the drawer with it (125 KB).
+ * The header is on every page, and the dialog brings the charts with it.
  * Its code is loaded after the first Pokemon is added to the comparison, so it is ready by the time of opening.
  */
 export function CompareDialogLazy() {

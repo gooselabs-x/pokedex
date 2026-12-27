@@ -1,12 +1,12 @@
 'use client';
 
-import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from 'react';
-import dynamic from 'next/dynamic';
+import { useEffect, useMemo, useState } from 'react';
 import Image, { getImageProps } from 'next/image';
-import { usePathname } from 'next/navigation';
+import { CardsInPopup } from '@/components/pokemon/cards-in-popup';
+import { NothingFound, useFoundPokemon } from '@/components/pokemon/pokemon-list-provider';
 import { InfiniteGrid } from '@/components/ui/infinite-grid';
 import { formatPokemonName, getPokemonImageUrl } from '@/lib/api/pokeapi';
-import { cardIdOfClick, cardIdOfPath } from '@/lib/card-link';
+import { TOTAL_POKEMON } from '@/lib/constants/generations';
 import { itemAt, rowShift } from '@/lib/infinite-pan';
 import { cn } from '@/lib/utils';
 import { useImageStyleStore, type ImageStyle } from '@/stores/image-style-store';
@@ -64,9 +64,9 @@ function enqueue(queue: Job[], job: Job) {
 }
 
 /** Load the pictures around a visible one, so they are ready before the wall gets there. */
-function preloadAround(index: number, count: number, shift: number, style: ImageStyle) {
+function preloadAround(index: number, ids: number[], shift: number, style: ImageStyle) {
   for (const [column, row] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-    const id = itemAt(index + column, row, count, shift) + 1;
+    const id = ids[itemAt(index + column, row, ids.length, shift)];
     const { props } = getImageProps(artwork(id, style));
     if (requested.has(props.src)) continue;
     requested.add(props.src);
@@ -132,88 +132,73 @@ function Artwork({ id, style, pause, first = false, onReady }: ArtworkProps) {
   );
 }
 
-/** Without names the pictures are a decoration and need no label. */
-function useWallItems(count: number, names?: string[]) {
+interface WallPokemon {
+  id: number;
+  /** Without names the pictures are a decoration and need no label */
+  name?: string;
+}
+
+function useWallItems(pokemon: WallPokemon[]) {
   const style = useImageStyleStore((state) => state.style);
 
   return useMemo(() => {
-    const shift = rowShift(count);
-    // Nine cells in the middle are visible on any screen
+    const ids = pokemon.map(({ id }) => id);
+    const shift = rowShift(ids.length);
+    // Nine cells in the middle of the whole wall are visible on any screen
     const middle = new Set(
-      names && [-1, 0, 1].flatMap((row) => [-1, 0, 1].map((column) => itemAt(column, row, count, shift)))
+      ids.length === TOTAL_POKEMON
+        ? [-1, 0, 1].flatMap((row) => [-1, 0, 1].map((column) => itemAt(column, row, ids.length, shift)))
+        : []
     );
-    return Array.from({ length: count }, (_, index) => ({
-      id: String(index + 1),
-      label: names ? formatPokemonName(names[index]) : '',
-      href: `/pokemon/${index + 1}`,
+    return pokemon.map(({ id, name }, index) => ({
+      id: String(id),
+      label: name ? formatPokemonName(name) : '',
+      href: `/pokemon/${id}`,
       content: (
         <Artwork
-          key={style}
-          id={index + 1}
+          key={`${style}-${id}`}
+          id={id}
           style={style}
-          pause={names ? PACE_MS : BACKDROP_PACE_MS}
+          pause={name ? PACE_MS : BACKDROP_PACE_MS}
           first={middle.has(index)}
-          onReady={names && (() => preloadAround(index, count, shift, style))}
+          onReady={name ? () => preloadAround(index, ids, shift, style) : undefined}
         />
       ),
     }));
-  }, [count, names, style]);
+  }, [pokemon, style]);
 }
 
-const loadDialog = () => import('./pokemon-dialog').then((m) => m.PokemonDialog);
-const PokemonDialog = dynamic(loadDialog, { ssr: false });
+export function PokemonWall() {
+  const pokemon = useFoundPokemon();
+  const items = useWallItems(pokemon);
 
-/**
- * A press on a Pokemon opens its card over the wall, and the wall stays where it was.
- * The address becomes the one of the Pokemon page without loading that page: after a reload it is the page itself.
- */
-function CardsOverWall({ children }: { children: ReactNode }) {
-  const id = cardIdOfPath(usePathname());
-  const [wasOpen, setWasOpen] = useState(false);
-  if (id && !wasOpen) setWasOpen(true);
-
-  function open(event: MouseEvent<HTMLElement>) {
-    const next = cardIdOfClick(event);
-    if (!next) return;
-    event.preventDefault();
-    window.history.pushState(null, '', `/pokemon/${next}`);
-  }
+  if (items.length === 0) return <NothingFound />;
 
   return (
-    <>
-      {/* The code of the card comes with the first touch of the wall, before anything is pressed */}
-      <div className="contents" onPointerEnter={() => void loadDialog()} onFocus={() => void loadDialog()} onClick={open}>
-        {children}
-      </div>
-      {wasOpen && <PokemonDialog id={id} />}
-    </>
-  );
-}
-
-export function PokemonWall({ names }: { names: string[] }) {
-  return (
-    <CardsOverWall>
+    <CardsInPopup>
       <InfiniteGrid
-        items={useWallItems(names.length, names)}
+        items={items}
         wheel
         remember="pokemon-wall"
         label="Pokemon wall"
         className="h-[calc(100svh-4rem)] max-h-none rounded-none bg-background"
       />
-    </CardsOverWall>
+    </CardsInPopup>
   );
 }
+
+const FIRST_GENERATION: WallPokemon[] = Array.from({ length: 151 }, (_, index) => ({ id: index + 1 }));
 
 /** The first generation slowly floating behind a hero. On a phone only a sideways drag moves it, the page scrolls as usual. */
 export function PokemonBackdrop({ className }: { className?: string }) {
   return (
-    <CardsOverWall>
+    <CardsInPopup>
       <InfiniteGrid
-        items={useWallItems(151)}
+        items={useWallItems(FIRST_GENERATION)}
         drift={16}
         decorative
         className={cn('h-full max-h-none touch-pan-y rounded-none bg-background', className)}
       />
-    </CardsOverWall>
+    </CardsInPopup>
   );
 }
