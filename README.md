@@ -27,9 +27,10 @@ Modern Pokedex application built with Next.js 16, React 19, and TypeScript.
 
 | Route | Description |
 |-------|-------------|
-| `/` | Home page with Pokemon grid, search, and type filter |
+| `/` | Landing page |
+| `/pokemon` | All Pokemon as an endless draggable wall, with search and type filter |
 | `/pokemon/[id]` | Pokemon detail page with stats, evolution, moves |
-| `/pokemon/wall` | The same list as an endless draggable wall |
+| `/pokemon/grid` | The same list as a grid of cards |
 | `/quiz` | "Who's That Pokemon?" silhouette guessing game |
 
 ## Project Structure
@@ -38,7 +39,7 @@ Modern Pokedex application built with Next.js 16, React 19, and TypeScript.
 pokedex/
 ├── app/                    # Next.js App Router
 │   ├── layout.tsx         # Root layout with providers
-│   ├── page.tsx           # Home page with Pokemon grid
+│   ├── page.tsx           # Landing page
 │   ├── globals.css        # Global styles and CSS variables
 │   ├── pokemon/[id]/      # Dynamic Pokemon detail page
 │   └── quiz/              # Quiz game page

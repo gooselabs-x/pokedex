@@ -1,18 +1,18 @@
-import { PokemonGrid } from '@/components/pokemon/pokemon-grid';
+import { PokemonWall } from '@/components/pokemon/pokemon-wall';
 
 export const metadata = {
   alternates: { canonical: '/pokemon' },
   title: 'Pokedex | Browse All Pokemon',
-  description: 'Browse, search, and filter through all Pokemon. Find your favorite Pokemon by name or type.',
+  description: 'Drag an endless wall of all 1025 Pokemon in any direction, search by name, filter by type and open the one you like.',
 };
 
 export const revalidate = 2592000;
 
-export default function PokemonGridPage() {
+export default function PokemonWallPage() {
   return (
-    <div className="container mx-auto px-4 pt-4 pb-24">
+    <>
       <h1 className="sr-only">All Pokemon</h1>
-      <PokemonGrid />
-    </div>
+      <PokemonWall />
+    </>
   );
 }
