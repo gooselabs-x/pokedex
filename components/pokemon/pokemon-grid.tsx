@@ -1,137 +1,60 @@
 'use client';
 
-import { useEffect, useRef, useCallback } from 'react';
-import { usePokemonList } from '@/hooks/use-pokemon-list';
-import { usePokemonByType } from '@/hooks/use-pokemon-by-type';
-import { useFilterStore } from '@/stores/filter-store';
+import { useEffect, useRef, useState } from 'react';
+import { CardsInPopup } from './cards-in-popup';
 import { PokemonCard } from './pokemon-card';
 import { PokemonCardSkeleton } from './pokemon-card-skeleton';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { NothingFound, useFoundPokemon } from './pokemon-list-provider';
+import type { PokemonSummary } from '@/lib/types/pokemon';
+
+const STEP = 24;
+/** The server lets one visitor make 30 requests per second, and every card asks for a picture. */
+const STEP_MS = 900;
 
 export function PokemonGrid() {
-  // Загрузка всех покемонов (infinite scroll)
-  const allPokemonQuery = usePokemonList();
+  const pokemon = useFoundPokemon();
 
-  const { searchQuery, selectedType } = useFilterStore();
-
-  // Загрузка покемонов по типу (API фильтрация)
-  const typePokemonQuery = usePokemonByType(selectedType);
-
-  const loadMoreRef = useRef<HTMLDivElement>(null);
-
-  // Определяем какой набор данных использовать
-  const isTypeFiltered = !!selectedType;
-  const activeQuery = isTypeFiltered ? typePokemonQuery : allPokemonQuery;
-
-  const {
-    pokemon: rawPokemon,
-    isLoading,
-    isError,
-    error,
-    hasNextPage,
-    fetchNextPage,
-    isFetchingNextPage,
-  } = activeQuery;
-
-  // Применяем поиск по имени (работает поверх любого набора данных)
-  const filteredPokemon = rawPokemon.filter((p) => {
-    if (searchQuery && !p.name.toLowerCase().includes(searchQuery.toLowerCase())) {
-      return false;
-    }
-    return true;
-  });
-
-  // Infinite scroll с IntersectionObserver
-  const handleObserver = useCallback(
-    (entries: IntersectionObserverEntry[]) => {
-      const [target] = entries;
-      if (target.isIntersecting && hasNextPage && !isFetchingNextPage) {
-        fetchNextPage();
-      }
-    },
-    [fetchNextPage, hasNextPage, isFetchingNextPage]
-  );
-
-  useEffect(() => {
-    const element = loadMoreRef.current;
-    if (!element) return;
-
-    const observer = new IntersectionObserver(handleObserver, {
-      root: null,
-      rootMargin: '100px',
-      threshold: 0,
-    });
-
-    observer.observe(element);
-
-    return () => observer.disconnect();
-  }, [handleObserver]);
-
-  // Начальная загрузка
-  if (isLoading) {
-    return (
-      <div className="grid grid-cols-1 min-[400px]:grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
-        {Array.from({ length: 20 }).map((_, i) => (
-          <PokemonCardSkeleton key={i} />
-        ))}
-      </div>
-    );
-  }
-
-  // Ошибка
-  if (isError) {
-    return (
-      <Card className="mx-auto max-w-md border-destructive/50">
-        <CardContent className="flex flex-col items-center justify-center py-12">
-          <p className="mb-4 text-lg text-destructive">
-            Error loading Pokemon: {error?.message}
-          </p>
-          <Button onClick={() => window.location.reload()}>Retry</Button>
-        </CardContent>
-      </Card>
-    );
-  }
-
-  // Нет результатов
-  if (filteredPokemon.length === 0) {
-    return (
-      <Card className="mx-auto max-w-md">
-        <CardContent className="flex flex-col items-center justify-center py-12">
-          <p className="text-lg text-muted-foreground">
-            No Pokemon found matching your criteria
-          </p>
-        </CardContent>
-      </Card>
-    );
-  }
+  if (pokemon.length === 0) return <NothingFound />;
 
   return (
-    <>
-      <div className="grid grid-cols-1 min-[400px]:grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
-        {filteredPokemon.map((p) => (
-          <PokemonCard key={p.id} pokemon={p} />
+    <CardsInPopup>
+      {/* Another search starts from the top of the list */}
+      <Cards key={`${pokemon.length}-${pokemon[0].id}`} pokemon={pokemon} />
+    </CardsInPopup>
+  );
+}
+
+function Cards({ pokemon }: { pokemon: PokemonSummary[] }) {
+  const [count, setCount] = useState(STEP);
+  const more = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!more.current) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const observer = new IntersectionObserver(
+      ([end]) => {
+        if (end.isIntersecting) timer ??= setTimeout(() => setCount(count + STEP), STEP_MS);
+      },
+      { rootMargin: '800px' },
+    );
+    observer.observe(more.current);
+    return () => {
+      observer.disconnect();
+      clearTimeout(timer);
+    };
+  }, [count]);
+
+  return (
+    <div className="grid grid-cols-1 min-[400px]:grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
+      {pokemon.slice(0, count).map((p) => (
+        <PokemonCard key={p.id} pokemon={p} popup />
+      ))}
+      {count < pokemon.length &&
+        Array.from({ length: 4 }, (_, index) => (
+          <div key={index} ref={index === 0 ? more : undefined}>
+            <PokemonCardSkeleton />
+          </div>
         ))}
-
-        {/* Скелетоны при загрузке следующей страницы */}
-        {isFetchingNextPage &&
-          Array.from({ length: 10 }).map((_, i) => (
-            <PokemonCardSkeleton key={`skeleton-${i}`} />
-          ))}
-      </div>
-
-      {/* Триггер для infinite scroll */}
-      {hasNextPage && (
-        <div ref={loadMoreRef} className="flex justify-center py-8">
-          <Button
-            variant="outline"
-            onClick={() => fetchNextPage()}
-            disabled={isFetchingNextPage}
-          >
-            {isFetchingNextPage ? 'Loading...' : 'Load More'}
-          </Button>
-        </div>
-      )}
-    </>
+    </div>
   );
 }

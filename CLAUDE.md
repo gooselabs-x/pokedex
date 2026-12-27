@@ -20,9 +20,10 @@ This is a Pokedex web application built with Next.js 16 (App Router), React 19, 
 
 | Route | Description |
 |-------|-------------|
-| `/` | Home page with Pokemon grid, search, and type filter |
+| `/` | Landing page |
 | `/pokemon/[id]` | Pokemon detail page with stats, evolution, moves |
-| `/wall` | Endless draggable wall of all Pokemon, a press opens the card in a popup |
+| `/pokemon` | List of all Pokemon as a grid, with search and type filter |
+| `/pokemon/wall` | The same list as an endless draggable wall (`/wall` redirects here) |
 | `/api/pokemon/[id]` | Card of one Pokemon for the popup, from the server cache |
 | `/quiz` | "Who's That Pokemon?" silhouette guessing game |
 
@@ -44,7 +45,7 @@ components/
   ├── shared/          → Header, TypeFilter
   └── providers/       → QueryProvider
 
-hooks/                 → use-pokemon-list, use-pokemon, use-debounce, use-random-pokemon
+hooks/                 → use-pokemon, use-debounce, use-random-pokemon
 lib/
   ├── api/pokeapi.ts   → PokéAPI integration
   ├── types/pokemon.ts → TypeScript types + TYPE_COLORS
@@ -58,7 +59,9 @@ stores/                → filter-store, compare-store, quiz-store (Zustand)
 
 | Component | Location | Description |
 |-----------|----------|-------------|
-| `PokemonGrid` | `components/pokemon/` | Infinite scroll grid with filtering |
+| `PokemonListProvider` | `components/pokemon/` | The whole list from the server; `useFoundPokemon()` is what the search and the filter leave of it |
+| `PokemonGrid`, `PokemonWall` | `components/pokemon/` | Two views of that list, the switch is in `FloatingFilterBar` |
+| `CardsInPopup` | `components/pokemon/` | Opens the card of a pressed Pokemon over the list |
 | `PokemonCard` | `components/pokemon/` | Card for grid (memoized) |
 | `PokemonDetail` | `components/pokemon/` | Full pokemon info page |
 | `PokemonDialog` | `components/pokemon/` | The same card over a wall. Its address is `/pokemon/[id]` (history API), Back closes it |

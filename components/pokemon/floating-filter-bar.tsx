@@ -1,7 +1,9 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import { Search, SlidersHorizontal, X } from 'lucide-react';
+import Link from 'next/link';
+import { useSelectedLayoutSegment } from 'next/navigation';
+import { LayoutGrid, Move, Search, SlidersHorizontal, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -89,11 +91,45 @@ function FilterContent({ selectedType, onTypeSelect }: FilterContentProps) {
   );
 }
 
+const VIEWS = [
+  { segment: null, href: '/pokemon', label: 'Grid', Icon: LayoutGrid },
+  { segment: 'wall', href: '/pokemon/wall', label: 'Wall', Icon: Move },
+];
+
+/** The same list as a grid of cards or as a wall to drag. */
+function ViewSwitch() {
+  // Not the address: an open card changes it, and the view behind the card stays
+  const current = useSelectedLayoutSegment();
+
+  return (
+    <nav aria-label="View" className="flex flex-shrink-0 rounded-full bg-muted/50 p-0.5">
+      {VIEWS.map(({ segment, href, label, Icon }) => (
+        <Link
+          key={href}
+          href={href}
+          aria-label={label}
+          aria-current={current === segment ? 'page' : undefined}
+          className="flex h-9 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-foreground aria-[current]:bg-primary aria-[current]:text-primary-foreground sm:px-3"
+        >
+          <Icon className="h-4 w-4" />
+          <span className="hidden sm:inline">{label}</span>
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
 export function FloatingFilterBar() {
   const { searchQuery, selectedType, setSearchQuery, setSelectedType } = useFilterStore();
   const { pokemon1, pokemon2, setIsOpen: setCompareOpen } = useCompareStore();
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [localSearch, setLocalSearch] = useState(searchQuery);
+  // "Show all Pokemon" clears the search from outside
+  const [lastQuery, setLastQuery] = useState(searchQuery);
+  if (searchQuery !== lastQuery) {
+    setLastQuery(searchQuery);
+    if (!searchQuery) setLocalSearch('');
+  }
   const isMobile = useIsMobile();
 
   const compareCount = [pokemon1, pokemon2].filter(Boolean).length;
@@ -135,6 +171,8 @@ export function FloatingFilterBar() {
   return (
     <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-2rem)] max-w-xl">
       <div className="flex items-center gap-2 p-2 bg-background/80 backdrop-blur-xl border rounded-full shadow-lg">
+        <ViewSwitch />
+
         {/* Search Input */}
         <div className="relative flex-1 min-w-0">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground pointer-events-none" />

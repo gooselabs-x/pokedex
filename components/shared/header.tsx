@@ -27,15 +27,13 @@ interface HeaderProps {
 const appNavLinks = [
   { href: '/', label: 'Home' },
   { href: '/pokemon', label: 'All Pokemon' },
-  { href: '/wall', label: 'Wall' },
   { href: '/quiz', label: 'Quiz' },
 ];
 
-// Navigation links for landing page: its sections and the wall
+// Navigation links for landing page: its sections and the list
 const landingNavLinks = [
   { href: '#features', label: 'Features' },
-  { href: '#pokemon', label: 'Pokemon' },
-  { href: '/wall', label: 'Wall' },
+  { href: '/pokemon', label: 'All Pokemon' },
   { href: '#faq', label: 'FAQ' },
   { href: '#testimonials', label: 'Trainers' },
 ];
@@ -57,6 +55,8 @@ export function Header({ variant = 'default' }: HeaderProps) {
   const compareCount = [pokemon1, pokemon2].filter(Boolean).length;
 
   const navLinks = isLanding ? landingNavLinks : appNavLinks;
+  // The wall and the cards belong to the list
+  const isCurrent = (href: string) => (href === '/' ? pathname === '/' : pathname.startsWith(href));
 
   // Landing variant: floating rounded navbar
   if (isLanding) {
@@ -180,7 +180,7 @@ export function Header({ variant = 'default' }: HeaderProps) {
                 href={link.href}
                 className={cn(
                   'text-sm font-medium transition-colors',
-                  pathname === link.href
+                  isCurrent(link.href)
                     ? 'text-primary'
                     : 'text-muted-foreground hover:text-foreground'
                 )}
@@ -231,7 +231,7 @@ export function Header({ variant = 'default' }: HeaderProps) {
                     onClick={() => setMobileMenuOpen(false)}
                     className={cn(
                       'py-3 px-4 rounded-lg text-sm font-medium transition-colors',
-                      pathname === link.href
+                      isCurrent(link.href)
                         ? 'bg-primary/10 text-primary'
                         : 'text-muted-foreground hover:bg-muted'
                     )}
