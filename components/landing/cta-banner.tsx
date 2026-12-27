@@ -1,54 +1,43 @@
-"use client";
-
-import { HoverLink } from "@/components/shared/hover-link";
 import { ArrowRight, Gamepad2 } from "lucide-react";
+import { HoverLink } from "@/components/shared/hover-link";
 import { Button } from "@/components/ui/button";
-import { AnimatedGridPattern } from "@/components/ui/animated-grid-pattern";
-import { cn } from "@/lib/utils";
+import { MeshGradient } from "@/components/ui/mesh-gradient";
+
+/** Dark enough for white text on any of them. */
+const COLORS = ["#7c3aed", "#2563eb", "#db2777", "#4f46e5", "#0369a1"];
 
 export function CTABanner() {
   return (
-    <section className="w-full py-16 xs:py-24 px-6">
-      <div className="relative max-w-screen-lg mx-auto rounded-2xl gradient-primary p-8 sm:p-12 overflow-hidden">
-        {/* Animated background */}
-        <AnimatedGridPattern
-          numSquares={30}
-          maxOpacity={0.3}
-          duration={3}
-          className={cn(
-            "[mask-image:radial-gradient(500px_circle_at_center,white,transparent)]"
-          )}
-        />
+    <section className="mx-auto w-full max-w-screen-xl px-6 py-16 md:py-24">
+      <div className="relative overflow-hidden rounded-3xl bg-indigo-700 p-8 text-white sm:p-12">
+        <MeshGradient colors={COLORS} />
 
-        <div className="relative z-10 text-center text-white">
-          <h2 className="text-2xl xs:text-3xl sm:text-4xl font-bold">
+        <div className="relative">
+          <h2 className="max-w-[20ch] text-3xl font-semibold tracking-tight text-balance md:text-5xl">
             Ready to Catch &apos;Em All?
           </h2>
-          <p className="mt-4 text-white/80 max-w-xl mx-auto">
-            Start your Pokemon journey today. Explore the complete Pokedex,
-            compare stats, and become a Pokemon master!
+          <p className="mt-4 max-w-xl text-lg text-pretty text-white/90">
+            Start your Pokemon journey today. Explore the complete Pokedex, compare stats, and become a Pokemon master!
           </p>
 
-          <div className="mt-8 flex flex-col sm:flex-row gap-4 justify-center">
-            <HoverLink href="/pokemon" className="w-full sm:w-auto">
-              <Button
-                size="lg"
-                className="w-full sm:w-auto bg-white text-purple-600 hover:bg-white/90 rounded-full px-8"
-              >
+          <div className="mt-8 flex flex-col gap-4 sm:flex-row">
+            <Button asChild size="lg" className="rounded-full bg-white text-indigo-700 hover:bg-white/90">
+              <HoverLink href="/pokemon">
                 Explore Pokedex
-                <ArrowRight className="ml-2 h-4 w-4" />
-              </Button>
-            </HoverLink>
-            <HoverLink href="/quiz" className="w-full sm:w-auto">
-              <Button
-                size="lg"
-                variant="outline"
-                className="w-full sm:w-auto border-2 border-white text-white hover:bg-white/10 rounded-full px-8"
-              >
-                <Gamepad2 className="mr-2 h-4 w-4" />
+                <ArrowRight />
+              </HoverLink>
+            </Button>
+            <Button
+              asChild
+              size="lg"
+              variant="outline"
+              className="rounded-full border-white/70 bg-transparent text-white hover:bg-white/10 hover:text-white dark:border-white/70 dark:bg-transparent dark:hover:bg-white/10"
+            >
+              <HoverLink href="/quiz">
+                <Gamepad2 />
                 Play Quiz
-              </Button>
-            </HoverLink>
+              </HoverLink>
+            </Button>
           </div>
         </div>
       </div>

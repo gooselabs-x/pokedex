@@ -1,74 +1,85 @@
 "use client";
 
+import type { MouseEvent } from "react";
+import { ArrowRight } from "lucide-react";
 import { PokemonImage } from "@/components/pokemon/pokemon-image";
-import Link from "next/link";
 import { HoverLink } from "@/components/shared/hover-link";
+import { Button } from "@/components/ui/button";
+import { Marquee } from "@/components/ui/marquee";
 import { formatPokemonName } from "@/lib/api/pokeapi";
 import { SHOWCASE_ROW_1, SHOWCASE_ROW_2, type FamousPokemon } from "@/lib/constants/famous-pokemon";
 import { TYPE_BG_COLORS } from "@/lib/types/pokemon";
-import { Marquee } from "@/components/ui/marquee";
 import { cn } from "@/lib/utils";
+import { SectionTitle } from "./section-title";
 
 function PokemonCard({ id, name, type }: FamousPokemon) {
   return (
-    <HoverLink href={`/pokemon/${id}`}>
-      <div
-        className={cn(
-          "flex-shrink-0 w-32 rounded-xl p-4 transition-transform hover:scale-105",
-          TYPE_BG_COLORS[type]
-        )}
-      >
-        <div className="flex justify-center">
-          <PokemonImage
-            pokemonId={id}
-            alt=""
-            width={80}
-            height={80}
-            className="drop-shadow-lg"
-          />
-        </div>
-        <p className="text-center font-medium text-sm mt-2 truncate">
-          {formatPokemonName(name)}
-        </p>
-      </div>
+    <HoverLink
+      href={`/pokemon/${id}`}
+      // The ticker carries the cards out of sight, so Tab goes to the link to all Pokemon below
+      tabIndex={-1}
+      className={cn(
+        "w-32 shrink-0 rounded-xl p-4 outline-none transition-transform hover:scale-105",
+        TYPE_BG_COLORS[type]
+      )}
+    >
+      <PokemonImage pokemonId={id} alt="" width={80} height={80} className="mx-auto drop-shadow-lg" />
+      <p className="mt-2 truncate text-center text-sm font-medium">{formatPokemonName(name)}</p>
     </HoverLink>
   );
 }
 
+/** The copies of the ticker do not take a press, so it goes to the same card of the first copy. */
+function pressFirstCopy(event: MouseEvent<HTMLElement>) {
+  const copy = event.currentTarget.querySelector(".gooseui-marquee-copy");
+  if (!copy || copy.contains(event.target as Node)) return;
+  const inNewTab = event.metaKey || event.ctrlKey || event.button === 1;
+  if (event.button !== 0 && !inNewTab) return;
+  const { left, width } = copy.getBoundingClientRect();
+  const x = left + ((event.clientX - left) % width);
+  for (const card of copy.querySelectorAll("a")) {
+    const box = card.getBoundingClientRect();
+    if (x < box.left || x > box.right) continue;
+    if (inNewTab) window.open(card.href, "_blank", "noopener");
+    else card.click();
+  }
+}
+
 export function PokemonShowcase() {
   return (
-    <section id="pokemon" className="w-full py-16 xs:py-24 overflow-hidden">
-      <h2 className="text-3xl xs:text-4xl sm:text-5xl font-bold tracking-tight text-center px-6">
-        Discover All Pokemon
-      </h2>
-      <p className="mt-4 text-center text-muted-foreground max-w-2xl mx-auto px-6">
-        From classic starters to legendary creatures
-      </p>
-
-      <div className="mt-12 relative">
-        <Marquee pauseOnHover className="[--duration:60s]">
-          {SHOWCASE_ROW_1.map((pokemon) => (
-            <PokemonCard key={pokemon.id} {...pokemon} />
-          ))}
-        </Marquee>
-        <Marquee reverse pauseOnHover className="[--duration:60s] mt-4">
-          {SHOWCASE_ROW_2.map((pokemon) => (
-            <PokemonCard key={pokemon.id} {...pokemon} />
-          ))}
-        </Marquee>
-
-        {/* Gradient overlays */}
-        <div className="pointer-events-none absolute inset-y-0 left-0 w-1/6 bg-gradient-to-r from-background to-transparent" />
-        <div className="pointer-events-none absolute inset-y-0 right-0 w-1/6 bg-gradient-to-l from-background to-transparent" />
+    <section id="pokemon" className="w-full py-16 md:py-24">
+      <div className="mx-auto max-w-screen-xl px-6">
+        <SectionTitle note="From classic starters to legendary creatures">Discover All Pokemon</SectionTitle>
       </div>
 
-      <div className="mt-8 text-center">
-        <Link
-          href="/pokemon"
-          className="text-primary hover:underline font-medium"
-        >
-          View all 1000+ Pokemon →
-        </Link>
+      <div className="mt-12 space-y-4">
+        {[SHOWCASE_ROW_1, SHOWCASE_ROW_2].map((row, index) => (
+          <Marquee
+            key={index}
+            reverse={index === 1}
+            pauseOnHover
+            duration={60}
+            repeat={3}
+            gap={16}
+            fade={64}
+            onClick={pressFirstCopy}
+            onAuxClick={pressFirstCopy}
+            className="cursor-pointer py-1"
+          >
+            {row.map((pokemon) => (
+              <PokemonCard key={pokemon.id} {...pokemon} />
+            ))}
+          </Marquee>
+        ))}
+      </div>
+
+      <div className="mx-auto mt-8 max-w-screen-xl px-6">
+        <Button asChild variant="outline" size="lg" className="rounded-full">
+          <HoverLink href="/pokemon">
+            View all 1000+ Pokemon
+            <ArrowRight />
+          </HoverLink>
+        </Button>
       </div>
     </section>
   );

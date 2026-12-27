@@ -1,270 +1,84 @@
 'use client';
 
-import { useState, type ComponentProps } from 'react';
 import Image from 'next/image';
-import { HoverLink } from '@/components/shared/hover-link';
 import { usePathname } from 'next/navigation';
-import { Menu } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from '@/components/ui/sheet';
-import { useCompareStore } from '@/stores/compare-store';
-import { ImageStyleToggle } from '@/components/shared/image-style-toggle';
+import { Scale } from 'lucide-react';
+import { HeaderFloating, type HeaderFloatingLinkProps } from '@/components/blocks/headers/header-floating';
 import { CompareDialogLazy } from '@/components/pokemon/compare-dialog-lazy';
+import { HoverLink } from '@/components/shared/hover-link';
+import { ImageStyleToggle } from '@/components/shared/image-style-toggle';
+import { BadgeCount } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { useBurgerMenu } from '@/hooks/use-burger-menu';
 import { cn } from '@/lib/utils';
+import { useCompareStore } from '@/stores/compare-store';
 
-interface HeaderProps {
-  variant?: 'default' | 'landing';
-}
-
-// Navigation links for app pages
-const appNavLinks = [
+const APP_LINKS = [
   { href: '/', label: 'Home' },
   { href: '/pokemon', label: 'All Pokemon' },
   { href: '/quiz', label: 'Quiz' },
 ];
 
-// Navigation links for landing page: its sections and the list
-const landingNavLinks = [
+/** Sections of the landing page together with the other pages. */
+const LANDING_LINKS = [
   { href: '#features', label: 'Features' },
   { href: '/pokemon', label: 'All Pokemon' },
+  { href: '/quiz', label: 'Quiz' },
   { href: '#faq', label: 'FAQ' },
   { href: '#testimonials', label: 'Trainers' },
 ];
 
 /** A section of the page scrolls there as the browser does it, another page opens without a reload. */
-function LandingLink({ href, ...props }: ComponentProps<'a'> & { href: string }) {
+function renderLink({ href, ...props }: HeaderFloatingLinkProps) {
   return href.startsWith('#') ? <a href={href} {...props} /> : <HoverLink href={href} {...props} />;
 }
 
-export function Header({ variant = 'default' }: HeaderProps) {
-  const pathname = usePathname();
-  // The menu belongs to the page it was opened on, so it closes on the way to another page
-  const [menuPath, setMenuPath] = useState<string | null>(null);
-  const mobileMenuOpen = menuPath === pathname;
-  const setMobileMenuOpen = (open: boolean) => setMenuPath(open ? pathname : null);
-  const isLanding = variant === 'landing';
-
+function CompareButton() {
   const { pokemon1, pokemon2, setIsOpen } = useCompareStore();
-  const compareCount = [pokemon1, pokemon2].filter(Boolean).length;
+  const count = [pokemon1, pokemon2].filter(Boolean).length;
 
-  const navLinks = isLanding ? landingNavLinks : appNavLinks;
-  // The wall and the cards belong to the list
-  const isCurrent = (href: string) => (href === '/' ? pathname === '/' : pathname.startsWith(href));
+  return (
+    <Button
+      variant="outline"
+      onClick={() => setIsOpen(true)}
+      disabled={count === 0}
+      className={cn('relative rounded-full max-xl:size-9 max-xl:p-0', count === 0 && 'max-xl:hidden')}
+    >
+      <Scale className="xl:hidden" />
+      <span className="max-xl:sr-only">Compare</span>
+      {count > 0 && <BadgeCount count={count} className="absolute -top-2 -right-1.5 text-background" />}
+    </Button>
+  );
+}
 
-  // Landing variant: floating rounded navbar
-  if (isLanding) {
-    return (
-      <>
-        <header className="fixed z-50 top-4 sm:top-6 inset-x-2 sm:inset-x-4 h-14 sm:h-16 bg-background/80 backdrop-blur-md border dark:border-slate-700/70 max-w-screen-xl mx-auto rounded-full">
-          <div className="h-full flex items-center justify-between mx-auto px-3 sm:px-4">
-            {/* Logo */}
-            <HoverLink href="/" className="flex items-center gap-2">
-              <Image
-                src="/pokeball.svg"
-                alt=""
-                width={32}
-                height={32}
-                className="rounded-full"
-              />
-              <span className="text-xl font-bold">Pokedex</span>
-            </HoverLink>
+/** The menu floats over the page and takes no room: a page leaves the first 5rem for it itself. */
+export function Header({ variant = 'default' }: { variant?: 'default' | 'landing' }) {
+  useBurgerMenu();
+  const pathname = usePathname();
+  const isLanding = variant === 'landing';
+  const links = isLanding ? LANDING_LINKS : APP_LINKS;
+  // The wall, the grid and the cards belong to the list
+  const current = links.find(({ href }) => href !== '/' && pathname.startsWith(href));
 
-            {/* Desktop Navigation */}
-            <nav className="hidden md:flex items-center gap-4 lg:gap-6">
-              {navLinks.map((link) => (
-                <LandingLink
-                  key={link.href}
-                  href={link.href}
-                  className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
-                >
-                  {link.label}
-                </LandingLink>
-              ))}
-            </nav>
-
-            <div className="flex items-center gap-2 sm:gap-3">
-              <ImageStyleToggle />
-              {/* Between the phone menu and a wide screen the links need this room */}
-              <HoverLink href="/quiz" className="hidden sm:block md:hidden lg:block">
-                <Button variant="outline" size="sm">Play Quiz</Button>
-              </HoverLink>
-              <HoverLink href="/pokemon" className="hidden sm:block">
-                <Button size="sm">Explore</Button>
-              </HoverLink>
-
-              {/* Mobile Menu */}
-              <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
-                <SheetTrigger asChild>
-                  <Button variant="outline" size="icon" className="md:hidden" aria-label="Open menu">
-                    <Menu className="h-5 w-5" />
-                  </Button>
-                </SheetTrigger>
-                <SheetContent side="right" className="w-72 px-6">
-                  <SheetHeader>
-                    <SheetTitle className="flex items-center gap-2">
-                      <Image
-                        src="/pokeball.svg"
-                        alt=""
-                        width={24}
-                        height={24}
-                        className="rounded-full"
-                      />
-                      Pokedex
-                    </SheetTitle>
-                  </SheetHeader>
-                  <nav className="flex flex-col gap-2 mt-6">
-                    {navLinks.map((link) => (
-                      <LandingLink
-                        key={link.href}
-                        href={link.href}
-                        onClick={() => setMobileMenuOpen(false)}
-                        className="py-3 px-4 rounded-lg text-sm font-medium text-muted-foreground hover:bg-muted transition-colors"
-                      >
-                        {link.label}
-                      </LandingLink>
-                    ))}
-                    <div className="border-t my-4" />
-                    <HoverLink href="/pokemon" onClick={() => setMobileMenuOpen(false)}>
-                      <Button className="w-full">Explore Pokedex</Button>
-                    </HoverLink>
-                    <HoverLink href="/quiz" onClick={() => setMobileMenuOpen(false)}>
-                      <Button variant="outline" className="w-full">Play Quiz</Button>
-                    </HoverLink>
-                  </nav>
-                </SheetContent>
-              </Sheet>
-            </div>
-          </div>
-        </header>
-
-        {/* Compare Dialog */}
-        <CompareDialogLazy />
-      </>
-    );
-  }
-
-  // Default variant: full-width fixed header
   return (
     <>
-      <header
-        className={cn(
-          'fixed top-0 left-0 right-0 z-50 transition-all duration-300',
-          'bg-background/80 backdrop-blur-md shadow-sm border-b'
-        )}
-      >
-        <div className="container mx-auto flex h-16 items-center justify-between px-4">
-          {/* Logo */}
-          <HoverLink href="/" className="flex items-center gap-2 z-10">
-            <Image
-              src="/pokeball.svg"
-              alt=""
-              width={40}
-              height={40}
-              className="rounded-lg"
-            />
-            <span className="text-xl font-bold">Pokedex</span>
-          </HoverLink>
-
-          {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center gap-6">
-            {navLinks.map((link) => (
-              <HoverLink
-                key={link.href}
-                href={link.href}
-                className={cn(
-                  'text-sm font-medium transition-colors',
-                  isCurrent(link.href)
-                    ? 'text-primary'
-                    : 'text-muted-foreground hover:text-foreground'
-                )}
-              >
-                {link.label}
-              </HoverLink>
-            ))}
-
+      <HeaderFloating
+        overlay
+        brand="Pokedex"
+        logo={<Image src="/pokeball.svg" alt="" width={32} height={32} className="ms-1.5 rounded-full" />}
+        services={[]}
+        links={links}
+        activeHref={current?.href}
+        ctaHref={isLanding ? '/pokemon' : null}
+        labels={{ home: 'Pokedex', cta: 'Explore' }}
+        tools={
+          <>
             <ImageStyleToggle />
-
-            {/* Compare Button */}
-            <Button
-              variant="outline"
-              onClick={() => setIsOpen(true)}
-              disabled={compareCount === 0}
-              className="relative"
-            >
-              Compare
-              {compareCount > 0 && (
-                <Badge
-                  variant="destructive"
-                  className="absolute -right-2 -top-2 h-5 w-5 rounded-full p-0 text-xs flex items-center justify-center"
-                >
-                  {compareCount}
-                </Badge>
-              )}
-            </Button>
-          </nav>
-
-          <ImageStyleToggle className="ml-auto mr-2 md:hidden" />
-
-          {/* Mobile Menu */}
-          <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
-            <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="md:hidden z-10" aria-label="Open menu">
-                <Menu className="h-6 w-6" />
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="right" className="w-72 px-6">
-              <SheetHeader>
-                <SheetTitle>Menu</SheetTitle>
-              </SheetHeader>
-              <nav className="flex flex-col gap-2 mt-6">
-                {navLinks.map((link) => (
-                  <HoverLink
-                    key={link.href}
-                    href={link.href}
-                    onClick={() => setMobileMenuOpen(false)}
-                    className={cn(
-                      'py-3 px-4 rounded-lg text-sm font-medium transition-colors',
-                      isCurrent(link.href)
-                        ? 'bg-primary/10 text-primary'
-                        : 'text-muted-foreground hover:bg-muted'
-                    )}
-                  >
-                    {link.label}
-                  </HoverLink>
-                ))}
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    setIsOpen(true);
-                    setMobileMenuOpen(false);
-                  }}
-                  disabled={compareCount === 0}
-                  className="mt-4 relative justify-center"
-                >
-                  Compare
-                  {compareCount > 0 && (
-                    <Badge variant="destructive" className="ml-2">
-                      {compareCount}
-                    </Badge>
-                  )}
-                </Button>
-              </nav>
-            </SheetContent>
-          </Sheet>
-        </div>
-      </header>
-
-      {/* Spacer */}
-      <div className="h-16" />
-
-      {/* Compare Dialog */}
+            <CompareButton />
+          </>
+        }
+        renderLink={renderLink}
+      />
       <CompareDialogLazy />
     </>
   );

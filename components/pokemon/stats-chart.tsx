@@ -1,21 +1,8 @@
-'use client';
+import { RadarChart } from '@/components/ui/radar-chart';
+import { TYPE_COLORS_HEX, type PokemonStat, type PokemonTypeName } from '@/lib/types/pokemon';
+import { cn } from '@/lib/utils';
 
-import dynamic from 'next/dynamic';
-import type { PokemonStat, PokemonTypeName } from '@/lib/types/pokemon';
-import { TYPE_COLORS_HEX } from '@/lib/types/pokemon';
-
-const StatsRadar = dynamic(() => import('./stats-radar').then((m) => m.StatsRadar), {
-  ssr: false,
-});
-
-interface StatsChartProps {
-  stats: PokemonStat[];
-  type?: PokemonTypeName;
-  compact?: boolean; // Hide stats table, only show chart
-}
-
-// Названия статов для отображения
-const STAT_NAMES: Record<string, string> = {
+export const STAT_NAMES: Record<string, string> = {
   hp: 'HP',
   attack: 'Attack',
   defense: 'Defense',
@@ -24,45 +11,59 @@ const STAT_NAMES: Record<string, string> = {
   speed: 'Speed',
 };
 
-export function StatsChart({ stats, type, compact = false }: StatsChartProps) {
+interface StatsRadarProps {
+  name: string;
+  stats: PokemonStat[];
+  type: PokemonTypeName;
+  /** Value at the edge of the chart. Two charts to compare need the same one */
+  max?: number;
+  className?: string;
+}
+
+/** Base stats as a figure in the colour of the type. */
+export function StatsRadar({ name, stats, type, max, className }: StatsRadarProps) {
+  return (
+    <RadarChart
+      title={`Base stats of ${name}`}
+      axisHeader="Stat"
+      axes={stats.map(({ stat }) => ({ key: stat.name, label: STAT_NAMES[stat.name] ?? stat.name }))}
+      series={[
+        {
+          name,
+          color: TYPE_COLORS_HEX[type],
+          values: Object.fromEntries(stats.map(({ stat, base_stat }) => [stat.name, base_stat])),
+        },
+      ]}
+      max={max}
+      showLegend={false}
+      // The figure grows with the scroll of its container and would stay half-grown in the popup, where there is little to scroll
+      className="[&_[data-series]]:animate-none!"
+      plotClassName={cn('px-12 py-5', className)}
+    />
+  );
+}
+
+export function StatsChart({ name, stats, type }: StatsRadarProps) {
   const total = stats.reduce((sum, stat) => sum + stat.base_stat, 0);
-  const typeColor = type ? TYPE_COLORS_HEX[type] : '#3b82f6';
-
-  const chartData = stats.map((stat) => ({
-    stat: STAT_NAMES[stat.stat.name] || stat.stat.name,
-    value: stat.base_stat,
-  }));
-
-  if (compact) {
-    return (
-      <div className="aspect-square w-full max-w-[200px] mx-auto">
-        <StatsRadar data={chartData} color={typeColor} compact />
-      </div>
-    );
-  }
 
   return (
-    <div className="flex flex-col sm:flex-row gap-16 sm:justify-between items-center sm:items-start">
-      {/* The box keeps the place of the chart until its code is loaded */}
-      <div className="aspect-square w-full max-w-[260px] flex-shrink-0">
-        <StatsRadar data={chartData} color={typeColor} />
+    <div className="flex flex-col items-center gap-6 sm:flex-row sm:gap-12">
+      <div className="w-full max-w-72 shrink-0">
+        <StatsRadar name={name} stats={stats} type={type} />
       </div>
 
-      {/* Stats Table */}
-      <div className="flex-1 space-y-2 text-sm w-full">
+      <dl className="w-full flex-1 space-y-2 text-sm">
         {stats.map((stat) => (
           <div key={stat.stat.name} className="flex justify-between">
-            <span className="text-muted-foreground">
-              {STAT_NAMES[stat.stat.name] || stat.stat.name}
-            </span>
-            <span className="font-semibold">{stat.base_stat}</span>
+            <dt className="text-muted-foreground">{STAT_NAMES[stat.stat.name] ?? stat.stat.name}</dt>
+            <dd className="font-semibold tabular-nums">{stat.base_stat}</dd>
           </div>
         ))}
-        <div className="flex justify-between border-t pt-2 mt-2">
-          <span className="font-semibold">Total</span>
-          <span className="font-bold">{total}</span>
+        <div className="mt-2 flex justify-between border-t pt-2">
+          <dt className="font-semibold">Total</dt>
+          <dd className="font-bold tabular-nums">{total}</dd>
         </div>
-      </div>
+      </dl>
     </div>
   );
 }

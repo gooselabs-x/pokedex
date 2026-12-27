@@ -1,32 +1,16 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import Link from 'next/link';
 import { useSelectedLayoutSegment } from 'next/navigation';
 import { LayoutGrid, Move, Search, SlidersHorizontal, X } from 'lucide-react';
-import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from '@/components/ui/sheet';
-import {
-  Drawer,
-  DrawerContent,
-  DrawerHeader,
-  DrawerTitle,
-  DrawerTrigger,
-} from '@/components/ui/drawer';
-import { useFilterStore } from '@/stores/filter-store';
-import { useCompareStore } from '@/stores/compare-store';
+import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerTrigger } from '@/components/ui/drawer';
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useDebouncedCallback } from '@/hooks/use-debounce';
-import { useIsMobile } from '@/hooks/use-media-query';
-import { TYPE_BG_COLORS, POKEMON_TYPES, type PokemonTypeName } from '@/lib/types/pokemon';
-import { cn } from '@/lib/utils';
+import { POKEMON_TYPES, TYPE_BG_COLORS, typeTheme, type PokemonTypeName } from '@/lib/types/pokemon';
+import { useFilterStore } from '@/stores/filter-store';
 
 const TYPE_ICONS: Record<PokemonTypeName, string> = {
   normal: '⚪',
@@ -49,45 +33,54 @@ const TYPE_ICONS: Record<PokemonTypeName, string> = {
   fairy: '✨',
 };
 
-interface FilterContentProps {
-  selectedType: PokemonTypeName | null;
-  onTypeSelect: (type: PokemonTypeName | null) => void;
+const ALL = 'all';
+
+interface TypePickerProps {
+  open: boolean;
+  value: PokemonTypeName | null;
+  onChange: (type: PokemonTypeName | null) => void;
+  /** After a press. The arrow keys only move the choice, so the list stays open for them */
+  onPress: () => void;
 }
 
-function FilterContent({ selectedType, onTypeSelect }: FilterContentProps) {
-  return (
-    <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 pb-8">
-      {/* All Types Button */}
-      <button
-        onClick={() => onTypeSelect(null)}
-        className={cn(
-          'flex flex-col items-center justify-center p-3 rounded-xl transition-all',
-          selectedType === null
-            ? 'bg-primary text-primary-foreground'
-            : 'bg-muted hover:bg-muted/80'
-        )}
-      >
-        <span className="text-xl mb-1">🌐</span>
-        <span className="text-xs font-medium">All</span>
-      </button>
+function TypePicker({ open, value, onChange, onPress }: TypePickerProps) {
+  const group = useRef<HTMLDivElement>(null);
 
-      {/* Type Buttons */}
-      {POKEMON_TYPES.map((type) => (
-        <button
+  // The browser gives the focus to the first type, and the arrow keys would start there instead of the chosen one
+  useEffect(() => {
+    if (open) group.current?.querySelector<HTMLInputElement>(':checked')?.focus();
+  }, [open]);
+
+  return (
+    <ToggleGroup
+      ref={group}
+      type="single"
+      variant="ghost"
+      spacing={2}
+      aria-label="Type"
+      value={value ?? ALL}
+      onValueChange={(type) => onChange(type === ALL ? null : (type as PokemonTypeName))}
+      onClick={(event) => {
+        // Not in the gap between two types, and not a press the arrow keys make up
+        if (event.detail > 0 && (event.target as Element).closest('label')) onPress();
+      }}
+      className="grid w-full grid-cols-3 px-4 pb-8 sm:grid-cols-4"
+    >
+      {[ALL, ...POKEMON_TYPES].map((type) => (
+        <div
           key={type}
-          onClick={() => onTypeSelect(type)}
-          className={cn(
-            'flex flex-col items-center justify-center p-3 rounded-xl transition-all',
-            selectedType === type
-              ? `${TYPE_BG_COLORS[type]} ring-2 ring-offset-2 ring-offset-background`
-              : 'bg-muted hover:bg-muted/80'
-          )}
+          style={type === ALL ? undefined : typeTheme(type as PokemonTypeName, TYPE_BG_COLORS)}
+          className="contents"
         >
-          <span className="text-xl mb-1">{TYPE_ICONS[type]}</span>
-          <span className="text-xs font-medium capitalize">{type}</span>
-        </button>
+          <ToggleGroupItem value={type} className="h-auto w-full flex-col gap-1 rounded-xl bg-muted p-3 text-xs capitalize">
+            <span aria-hidden="true" className="text-xl">
+              {type === ALL ? '🌐' : TYPE_ICONS[type as PokemonTypeName]}
+            </span>
+            {type}
+          </ToggleGroupItem>
+        </div>
       ))}
-    </div>
+    </ToggleGroup>
   );
 }
 
@@ -102,165 +95,120 @@ function ViewSwitch() {
   const current = useSelectedLayoutSegment();
 
   return (
-    <nav aria-label="View" className="flex flex-shrink-0 rounded-full bg-muted/50 p-0.5">
+    <nav aria-label="View" className="flex shrink-0 rounded-full bg-muted p-1 dark:bg-input/40">
       {VIEWS.map(({ segment, href, label, Icon }) => (
-        <Link
+        <Button
           key={href}
-          href={href}
-          aria-label={label}
-          aria-current={current === segment ? 'page' : undefined}
-          className="flex h-9 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-foreground aria-[current]:bg-primary aria-[current]:text-primary-foreground sm:px-3"
+          asChild
+          variant={current === segment ? 'default' : 'ghost'}
+          size="sm"
+          className="rounded-full text-xs font-semibold"
         >
-          <Icon className="h-4 w-4" />
-          <span className="hidden sm:inline">{label}</span>
-        </Link>
+          <Link href={href} aria-label={label} aria-current={current === segment ? 'page' : undefined}>
+            <Icon />
+            <span className="max-sm:hidden">{label}</span>
+          </Link>
+        </Button>
       ))}
     </nav>
   );
 }
 
-export function FloatingFilterBar() {
-  const { searchQuery, selectedType, setSearchQuery, setSelectedType } = useFilterStore();
-  const { pokemon1, pokemon2, setIsOpen: setCompareOpen } = useCompareStore();
-  const [isFilterOpen, setIsFilterOpen] = useState(false);
-  const [localSearch, setLocalSearch] = useState(searchQuery);
+function SearchField() {
+  const { searchQuery, setSearchQuery } = useFilterStore();
+  const input = useRef<HTMLInputElement>(null);
+  const [text, setText] = useState(searchQuery);
   // "Show all Pokemon" clears the search from outside
   const [lastQuery, setLastQuery] = useState(searchQuery);
   if (searchQuery !== lastQuery) {
     setLastQuery(searchQuery);
-    if (!searchQuery) setLocalSearch('');
+    if (!searchQuery) setText('');
   }
-  const isMobile = useIsMobile();
+  const search = useDebouncedCallback((value: string) => setSearchQuery(value), 300);
 
-  const compareCount = [pokemon1, pokemon2].filter(Boolean).length;
+  function change(event: ChangeEvent<HTMLInputElement>) {
+    setText(event.target.value);
+    search(event.target.value);
+  }
 
-  const debouncedSetSearch = useDebouncedCallback(
-    (value: string) => setSearchQuery(value),
-    300
-  );
-
-  const handleSearchChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      setLocalSearch(e.target.value);
-      debouncedSetSearch(e.target.value);
-    },
-    [debouncedSetSearch]
-  );
-
-  const handleTypeSelect = (type: PokemonTypeName | null) => {
-    setSelectedType(type);
-    setIsFilterOpen(false);
-  };
-
-  const clearSearch = () => {
-    setLocalSearch('');
+  function clear() {
+    setText('');
     setSearchQuery('');
-  };
-
-  const filterButton = (
-    <Button
-      variant={selectedType ? 'default' : 'secondary'}
-      size="icon"
-      className="rounded-full h-10 w-10 flex-shrink-0"
-      aria-label="Filter by type"
-    >
-      <SlidersHorizontal className="h-4 w-4" />
-    </Button>
-  );
+    input.current?.focus();
+  }
 
   return (
-    <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-2rem)] max-w-xl">
-      <div className="flex items-center gap-2 p-2 bg-background/80 backdrop-blur-xl border rounded-full shadow-lg">
+    <InputGroup className="h-10 flex-1 rounded-full focus-within:ring-[3px] focus-within:ring-offset-0">
+      <InputGroupAddon>
+        <Search />
+      </InputGroupAddon>
+      <InputGroupInput
+        ref={input}
+        placeholder="Search..."
+        aria-label="Search Pokemon"
+        autoComplete="off"
+        value={text}
+        onChange={change}
+      />
+      {text && (
+        <InputGroupAddon>
+          <InputGroupButton size="icon" aria-label="Clear search" onClick={clear} className="size-7 rounded-full p-0">
+            <X />
+          </InputGroupButton>
+        </InputGroupAddon>
+      )}
+    </InputGroup>
+  );
+}
+
+/** Below the list: the view, the search and the filter by type, the same for the wall and the grid. */
+export function FloatingFilterBar() {
+  const { selectedType, setSelectedType } = useFilterStore();
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
+
+  return (
+    <Drawer open={isFilterOpen} onOpenChange={setIsFilterOpen}>
+      <div className="fixed bottom-6 left-1/2 z-40 flex w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 items-center gap-2 rounded-full bg-background/80 p-2 shadow-lg shadow-black/10 backdrop-blur-md dark:bg-muted/80 dark:shadow-black/40">
         <ViewSwitch />
+        <SearchField />
 
-        {/* Search Input */}
-        <div className="relative flex-1 min-w-0">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground pointer-events-none" />
-          <Input
-            type="text"
-            placeholder="Search..."
-            aria-label="Search Pokemon"
-            value={localSearch}
-            onChange={handleSearchChange}
-            className="pl-9 pr-8 h-10 rounded-full border-0 bg-muted/50 focus-visible:ring-1"
-          />
-          {localSearch && (
-            <button
-              onClick={clearSearch}
-              aria-label="Clear search"
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          )}
-        </div>
-
-        {/* Selected Type Chip */}
         {selectedType && (
-          <Badge
-            className={cn(
-              'flex items-center gap-1 px-3 py-1.5 rounded-full cursor-pointer',
-              TYPE_BG_COLORS[selectedType],
-              'border-0'
-            )}
-            onClick={() => setSelectedType(null)}
-          >
-            <span>{TYPE_ICONS[selectedType]}</span>
-            <span className="capitalize text-xs">{selectedType}</span>
-            <X className="h-3 w-3 ml-1" />
-          </Badge>
-        )}
-
-        {/* Compare Button (if Pokemon selected) */}
-        {compareCount > 0 && (
           <Button
-            variant="secondary"
-            size="sm"
-            className="rounded-full h-10 px-4"
-            onClick={() => setCompareOpen(true)}
+            onClick={() => setSelectedType(null)}
+            aria-label={`Remove the ${selectedType} filter`}
+            style={typeTheme(selectedType, TYPE_BG_COLORS)}
+            className="rounded-full px-3 capitalize"
           >
-            <span className="hidden sm:inline mr-1">Compare</span>
-            <Badge variant="destructive" className="h-5 w-5 p-0 flex items-center justify-center rounded-full text-xs">
-              {compareCount}
-            </Badge>
+            <span aria-hidden="true">{TYPE_ICONS[selectedType]}</span>
+            <span className="max-sm:hidden">{selectedType}</span>
+            <X />
           </Button>
         )}
 
-        {/* Filter Button - Drawer on mobile, Sheet on desktop */}
-        {isMobile ? (
-          <Drawer open={isFilterOpen} onOpenChange={setIsFilterOpen}>
-            <DrawerTrigger asChild>
-              {filterButton}
-            </DrawerTrigger>
-            <DrawerContent>
-              <DrawerHeader>
-                <DrawerTitle>Filter by Type</DrawerTitle>
-              </DrawerHeader>
-              <div className="px-4 pb-8 overflow-y-auto max-h-[70vh]">
-                <FilterContent
-                  selectedType={selectedType}
-                  onTypeSelect={handleTypeSelect}
-                />
-              </div>
-            </DrawerContent>
-          </Drawer>
-        ) : (
-          <Sheet open={isFilterOpen} onOpenChange={setIsFilterOpen}>
-            <SheetTrigger asChild>
-              {filterButton}
-            </SheetTrigger>
-            <SheetContent side="bottom" className="rounded-t-3xl max-w-2xl mx-auto px-4 overflow-hidden">
-              <SheetHeader className="pb-4">
-                <SheetTitle>Filter by Type</SheetTitle>
-              </SheetHeader>
-              <FilterContent
-                selectedType={selectedType}
-                onTypeSelect={handleTypeSelect}
-              />
-            </SheetContent>
-          </Sheet>
-        )}
+        <DrawerTrigger asChild>
+          <Button
+            variant={selectedType ? 'default' : 'secondary'}
+            size="icon"
+            aria-label="Filter by type"
+            className="size-10 rounded-full"
+          >
+            <SlidersHorizontal />
+          </Button>
+        </DrawerTrigger>
       </div>
-    </div>
+
+      {/* Outside the bar: a closing drawer is placed by the nearest moved or blurred parent, and the bar is both */}
+      <DrawerContent className="mx-auto max-w-2xl rounded-t-3xl">
+        <DrawerHeader>
+          <DrawerTitle>Filter by type</DrawerTitle>
+        </DrawerHeader>
+        <TypePicker
+          open={isFilterOpen}
+          value={selectedType}
+          onChange={setSelectedType}
+          onPress={() => setIsFilterOpen(false)}
+        />
+      </DrawerContent>
+    </Drawer>
   );
 }

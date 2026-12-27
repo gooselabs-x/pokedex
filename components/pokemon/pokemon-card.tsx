@@ -2,10 +2,11 @@
 
 import { memo } from 'react';
 import { PokemonImage } from '@/components/pokemon/pokemon-image';
+import { TypeBadges } from '@/components/pokemon/type-badges';
 import { HoverLink } from '@/components/shared/hover-link';
-import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
 import { formatPokemonName } from '@/lib/api/pokeapi';
-import { TYPE_BG_COLORS, TYPE_COLORS, type PokemonSummary, type PokemonTypeName } from '@/lib/types/pokemon';
+import { TYPE_BG_COLORS, type PokemonSummary, type PokemonTypeName } from '@/lib/types/pokemon';
 import { cn } from '@/lib/utils';
 
 interface PokemonCardProps {
@@ -19,38 +20,21 @@ export const PokemonCard = memo(function PokemonCard({ pokemon, popup }: Pokemon
   const primaryType = pokemon.types[0]?.type.name as PokemonTypeName;
 
   return (
-    <Tag href={`/pokemon/${pokemon.id}`}>
-      <div className="group relative flex items-center justify-between rounded-2xl p-4 pr-2 bg-card border transition-all hover:shadow-lg hover:scale-[1.02]">
-        {/* Color accent stripe */}
-        <div className={cn('absolute left-0 top-0 bottom-0 w-1.5 rounded-l-2xl', TYPE_BG_COLORS[primaryType])} />
+    <Tag
+      href={`/pokemon/${pokemon.id}`}
+      className="group rounded-2xl outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
+    >
+      <Card className="relative flex-row items-center justify-between gap-0 overflow-hidden rounded-2xl p-4 pr-2 transition-[scale,box-shadow] group-hover:scale-[1.02] group-hover:shadow-lg">
+        <div className={cn('absolute inset-y-0 left-0 w-1.5', TYPE_BG_COLORS[primaryType])} />
 
-        {/* Left side: Name and Types */}
-        <div className="z-10 flex flex-col gap-2 pl-2 min-w-0 flex-1">
-          <h3 className="text-base font-bold truncate">
-            {formatPokemonName(pokemon.name)}
-          </h3>
-
-          {/* Pokemon Types */}
+        <div className="z-10 flex min-w-0 flex-1 flex-col gap-2 pl-2">
+          <h3 className="truncate text-base font-bold">{formatPokemonName(pokemon.name)}</h3>
           <div className="flex flex-wrap gap-1">
-            {pokemon.types.map((typeSlot) => {
-              const typeName = typeSlot.type.name as PokemonTypeName;
-              return (
-                <Badge
-                  key={typeName}
-                  className={cn(
-                    'rounded-full px-2 py-0.5 text-xs capitalize',
-                    TYPE_COLORS[typeName]
-                  )}
-                >
-                  {typeName}
-                </Badge>
-              );
-            })}
+            <TypeBadges types={pokemon.types} />
           </div>
         </div>
 
-        {/* Right side: Pokemon Image */}
-        <div className="relative h-20 w-20 flex-shrink-0">
+        <div className="relative size-20 shrink-0">
           <PokemonImage
             pokemonId={pokemon.id}
             alt=""
@@ -62,7 +46,7 @@ export const PokemonCard = memo(function PokemonCard({ pokemon, popup }: Pokemon
             loading={pokemon.id > 4 && pokemon.id <= 20 ? 'eager' : undefined}
           />
         </div>
-      </div>
+      </Card>
     </Tag>
   );
 });

@@ -25,16 +25,3 @@ export function useFoundPokemon() {
     );
   }, [all, searchQuery, selectedType]);
 }
-
-export function NothingFound() {
-  const resetFilters = useFilterStore((state) => state.resetFilters);
-
-  return (
-    <div className="flex min-h-[calc(100svh-12rem)] flex-col items-center justify-center gap-4 px-4 text-center">
-      <p className="text-lg text-muted-foreground">No Pokemon found</p>
-      <button type="button" onClick={resetFilters} className="cursor-pointer text-sm font-medium underline underline-offset-4">
-        Show all Pokemon
-      </button>
-    </div>
-  );
-}

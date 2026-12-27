@@ -1,45 +1,29 @@
 'use client';
 
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { Select, SelectOption } from '@/components/ui/select';
 import { getGenerationOptions } from '@/lib/constants/generations';
-import { cn } from '@/lib/utils';
+
+const ALL = 'all';
 
 interface GenerationSelectProps {
   value: number | null;
   onChange: (value: number | null) => void;
-  disabled?: boolean;
-  className?: string;
 }
 
-export function GenerationSelect({ value, onChange, disabled, className }: GenerationSelectProps) {
-  const options = getGenerationOptions();
-
-  const handleChange = (val: string) => {
-    onChange(val === 'all' ? null : parseInt(val, 10));
-  };
-
+export function GenerationSelect({ value, onChange }: GenerationSelectProps) {
   return (
     <Select
-      value={value === null ? 'all' : String(value)}
-      onValueChange={handleChange}
-      disabled={disabled}
+      aria-label="Generation"
+      value={value === null ? ALL : String(value)}
+      onValueChange={(next) => onChange(next === ALL ? null : Number(next))}
+      wrapperClassName="flex-1"
+      className="md:text-sm"
     >
-      <SelectTrigger className={cn('w-48', className)}>
-        <SelectValue placeholder="Select generation" />
-      </SelectTrigger>
-      <SelectContent>
-        {options.map((option) => (
-          <SelectItem key={option.value} value={option.value}>
-            {option.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
+      {getGenerationOptions().map((option) => (
+        <SelectOption key={option.value} value={option.value}>
+          {option.label}
+        </SelectOption>
+      ))}
     </Select>
   );
 }

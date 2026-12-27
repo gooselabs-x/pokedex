@@ -1,190 +1,202 @@
-"use client"
-
-import * as React from "react"
-import * as SelectPrimitive from "@radix-ui/react-select"
-import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react"
-
+import type * as React from "react"
 import { cn } from "@/lib/utils"
+import {
+  SelectOptionContent,
+  SelectTrigger,
+} from "@/components/ui/select.client"
+
+// A native <select>, rendered on the server. Browsers with customizable select
+// (appearance: base-select) get a fully styled picker; everything for it sits
+// behind @supports, so other browsers keep the native picker styled like Input.
+const css = `
+[data-slot="select"]:has(> [data-slot="select-placeholder"]:checked) { color: var(--muted-foreground); }
+@supports (appearance: base-select) {
+  [data-slot="select"], [data-slot="select"]::picker(select) { appearance: base-select; }
+  [data-slot="select"] {
+    --select-outer: var(--radius, .625rem);
+    --select-pad: .25rem;
+    --select-border: .0625rem;
+    display: flex; align-items: center; gap: .5rem; padding-inline-end: .625rem; }
+  [data-slot="select-wrapper"] > [data-slot="select-chevron"] { display: none; }
+  [data-slot="select"] > button { display: flex; flex: 1; min-width: 0; align-items: center; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: inherit; }
+  [data-slot="select"] selectedcontent { display: flex; flex: 1; min-width: 0; align-items: center; gap: .5rem; overflow: hidden; white-space: nowrap; }
+  [data-slot="select"] selectedcontent [data-slot="select-option-description"] { display: none; }
+  [data-slot="select"] selectedcontent [data-slot="select-option-label"] { overflow: hidden; text-overflow: ellipsis; }
+  [data-slot="select"]::picker-icon { content: ""; flex: none; width: 1rem; height: 1rem; margin-inline-start: auto; background: currentColor; opacity: .5; transition: rotate .2s;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat; }
+  [data-slot="select"]:open::picker-icon { rotate: 180deg; }
+  [data-slot="select"]::picker(select) {
+    box-sizing: border-box; min-width: anchor-size(width); max-height: min(20rem, 60dvh); overflow-y: auto;
+    margin-block: .25rem; padding: var(--select-pad); border: var(--select-border) solid var(--border); border-radius: var(--select-outer);
+    background: var(--popover); color: var(--popover-foreground);
+    box-shadow: 0 10px 30px -10px rgb(0 0 0 / .25), 0 2px 6px -2px rgb(0 0 0 / .1);
+    position-try-fallbacks: flip-block;
+    opacity: 0; translate: 0 -.25rem;
+    transition: opacity .15s, translate .15s, display .15s allow-discrete, overlay .15s allow-discrete;
+  }
+  [data-slot="select"]:open::picker(select) { opacity: 1; translate: 0 0; }
+  @starting-style { [data-slot="select"]:open::picker(select) { opacity: 0; translate: 0 -.25rem; } }
+  [data-slot="select"] option {
+    display: flex; align-items: center; gap: .5rem; min-height: 2rem; padding: .375rem .5rem;
+    border-radius: max(0rem, calc(var(--select-outer) - var(--select-pad) - var(--select-border)));
+    background: transparent; color: var(--popover-foreground);
+    font-size: .875rem; font-weight: 400; cursor: pointer; outline: none;
+  }
+  [data-slot="select"] option:is(:hover, :focus-visible):not(:disabled) { background: var(--accent); color: var(--accent-foreground); }
+  [data-slot="select"] option:focus-visible { box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--ring) 60%, transparent); }
+  [data-slot="select"] option:disabled { opacity: .5; cursor: not-allowed; }
+  [data-slot="select"] option:checked { font-weight: 500; }
+  [data-slot="select"] option::checkmark {
+    content: ""; order: 1; flex: none; width: 1rem; height: 1rem; margin-inline-start: auto;
+    color: var(--primary); background: currentColor; forced-color-adjust: preserve-parent-color;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+  [data-slot="select"] option:not(:checked)::checkmark { visibility: hidden; }
+  [data-slot="select"] optgroup { padding-block-start: .375rem; font-size: .75rem; font-weight: 500; color: var(--muted-foreground); }
+  [data-slot="select"] optgroup + optgroup { margin-block-start: .25rem; border-block-start: 1px solid var(--border); }
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="select"]::picker(select), [data-slot="select"]::picker-icon { transition: none; }
+  }
+}
+`
+
+const sizes = {
+  sm: "h-8 pl-2.5 pr-8 text-base",
+  md: "h-[var(--control-height,2.25rem)] pl-3 pr-9 text-base",
+  lg: "h-10 pl-4 pr-10 text-base",
+} as const
+
+export type SelectProps = Omit<
+  React.ComponentProps<"select">,
+  "value" | "defaultValue" | "size" | "multiple"
+> & {
+  /** Selected option value (controlled, needs onChange or onValueChange) */
+  value?: string
+  /** Initial value when uncontrolled */
+  defaultValue?: string
+  /** Called with the new value. Works only when Select is rendered from a client component */
+  onValueChange?: (value: string) => void
+  /** Text shown while nothing is selected. Adds an empty, hidden option */
+  placeholder?: string
+  size?: keyof typeof sizes
+  /** Class for the wrapper element (width, margins) */
+  wrapperClassName?: string
+}
 
 function Select({
-  ...props
-}: React.ComponentProps<typeof SelectPrimitive.Root>) {
-  return <SelectPrimitive.Root data-slot="select" {...props} />
-}
-
-function SelectGroup({
-  ...props
-}: React.ComponentProps<typeof SelectPrimitive.Group>) {
-  return <SelectPrimitive.Group data-slot="select-group" {...props} />
-}
-
-function SelectValue({
-  ...props
-}: React.ComponentProps<typeof SelectPrimitive.Value>) {
-  return <SelectPrimitive.Value data-slot="select-value" {...props} />
-}
-
-function SelectTrigger({
+  value,
+  defaultValue,
+  onValueChange,
+  onChange,
+  placeholder,
+  size = "md",
   className,
-  size = "default",
+  wrapperClassName,
   children,
   ...props
-}: React.ComponentProps<typeof SelectPrimitive.Trigger> & {
-  size?: "sm" | "default"
-}) {
+}: SelectProps) {
+  const initial = defaultValue ?? (placeholder !== undefined ? "" : undefined)
   return (
-    <SelectPrimitive.Trigger
-      data-slot="select-trigger"
-      data-size={size}
-      className={cn(
-        "border-input data-[placeholder]:text-muted-foreground [&_svg:not([class*='text-'])]:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:bg-input/30 dark:hover:bg-input/50 flex w-fit items-center justify-between gap-2 rounded-md border bg-transparent px-3 py-2 text-sm whitespace-nowrap shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 data-[size=default]:h-9 data-[size=sm]:h-8 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-        className
-      )}
-      {...props}
+    <span
+      data-slot="select-wrapper"
+      className={cn("relative inline-flex w-full", wrapperClassName)}
     >
-      {children}
-      <SelectPrimitive.Icon asChild>
-        <ChevronDownIcon className="size-4 opacity-50" />
-      </SelectPrimitive.Icon>
-    </SelectPrimitive.Trigger>
-  )
-}
-
-function SelectContent({
-  className,
-  children,
-  position = "item-aligned",
-  align = "center",
-  ...props
-}: React.ComponentProps<typeof SelectPrimitive.Content>) {
-  return (
-    <SelectPrimitive.Portal>
-      <SelectPrimitive.Content
-        data-slot="select-content"
-        className={cn(
-          "bg-popover text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 relative z-50 max-h-(--radix-select-content-available-height) min-w-[8rem] origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-md border shadow-md",
-          position === "popper" &&
-            "data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1",
-          className
-        )}
-        position={position}
-        align={align}
+      <style href="gooseui-select" precedence="default">
+        {css}
+      </style>
+      <select
         {...props}
+        data-slot="select"
+        data-size={size}
+        {...(value !== undefined ? { value } : { defaultValue: initial })}
+        onChange={
+          onChange || onValueChange
+            ? (event) => {
+                onChange?.(event)
+                onValueChange?.(event.target.value)
+              }
+            : undefined
+        }
+        className={cn(
+          "w-full min-w-0 cursor-pointer appearance-none truncate rounded-[var(--radius,0.625rem)] border border-input bg-transparent shadow-xs transition-[color,background-color,border-color,box-shadow] outline-none motion-reduce:transition-none dark:bg-input/30",
+          "enabled:hover:bg-accent",
+          "[&_option]:bg-popover [&_option]:text-popover-foreground [&_optgroup]:bg-popover [&_optgroup]:text-muted-foreground",
+          "focus-visible:border-ring focus-visible:ring-[5px] focus-visible:ring-ring/30 focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+          "aria-invalid:border-destructive aria-invalid:ring-destructive/30 aria-invalid:focus-visible:border-destructive",
+          "disabled:cursor-not-allowed disabled:opacity-50",
+          sizes[size],
+          className,
+        )}
       >
-        <SelectScrollUpButton />
-        <SelectPrimitive.Viewport
-          className={cn(
-            "p-1",
-            position === "popper" &&
-              "h-[var(--radix-select-trigger-height)] w-full min-w-[var(--radix-select-trigger-width)] scroll-my-1"
-          )}
-        >
-          {children}
-        </SelectPrimitive.Viewport>
-        <SelectScrollDownButton />
-      </SelectPrimitive.Content>
-    </SelectPrimitive.Portal>
+        <SelectTrigger />
+        {placeholder !== undefined && (
+          <option value="" disabled hidden data-slot="select-placeholder">
+            {placeholder}
+          </option>
+        )}
+        {children}
+      </select>
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+        data-slot="select-chevron"
+        className={cn(
+          "pointer-events-none absolute top-1/2 size-4 -translate-y-1/2 opacity-50",
+          size === "sm" ? "right-2.5" : size === "lg" ? "right-3.5" : "right-3",
+        )}
+      >
+        <path d="m6 9 6 6 6-6" />
+      </svg>
+    </span>
   )
 }
 
-function SelectLabel({
-  className,
-  ...props
-}: React.ComponentProps<typeof SelectPrimitive.Label>) {
-  return (
-    <SelectPrimitive.Label
-      data-slot="select-label"
-      className={cn("text-muted-foreground px-2 py-1.5 text-xs", className)}
-      {...props}
-    />
-  )
+export type SelectOptionProps = Omit<
+  React.ComponentProps<"option">,
+  "value" | "label"
+> & {
+  value: string
+  /** Leading icon. Shown only in browsers with customizable select */
+  icon?: React.ReactNode
+  /** Secondary line under the label. Shown only in the open picker of customizable select */
+  description?: React.ReactNode
 }
 
-function SelectItem({
-  className,
+function SelectOption({
+  value,
+  icon,
+  description,
   children,
   ...props
-}: React.ComponentProps<typeof SelectPrimitive.Item>) {
+}: SelectOptionProps) {
   return (
-    <SelectPrimitive.Item
-      data-slot="select-item"
-      className={cn(
-        "focus:bg-accent focus:text-accent-foreground [&_svg:not([class*='text-'])]:text-muted-foreground relative flex w-full cursor-default items-center gap-2 rounded-sm py-1.5 pr-8 pl-2 text-sm outline-hidden select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2",
-        className
+    <option {...props} value={value} data-slot="select-option">
+      {icon || description ? (
+        <SelectOptionContent icon={icon} description={description}>
+          {children}
+        </SelectOptionContent>
+      ) : (
+        children
       )}
-      {...props}
-    >
-      <span
-        data-slot="select-item-indicator"
-        className="absolute right-2 flex size-3.5 items-center justify-center"
-      >
-        <SelectPrimitive.ItemIndicator>
-          <CheckIcon className="size-4" />
-        </SelectPrimitive.ItemIndicator>
-      </span>
-      <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
-    </SelectPrimitive.Item>
+    </option>
   )
 }
 
-function SelectSeparator({
-  className,
-  ...props
-}: React.ComponentProps<typeof SelectPrimitive.Separator>) {
-  return (
-    <SelectPrimitive.Separator
-      data-slot="select-separator"
-      className={cn("bg-border pointer-events-none -mx-1 my-1 h-px", className)}
-      {...props}
-    />
-  )
+export type SelectGroupProps = Omit<
+  React.ComponentProps<"optgroup">,
+  "label"
+> & {
+  /** Group heading */
+  label: string
 }
 
-function SelectScrollUpButton({
-  className,
-  ...props
-}: React.ComponentProps<typeof SelectPrimitive.ScrollUpButton>) {
-  return (
-    <SelectPrimitive.ScrollUpButton
-      data-slot="select-scroll-up-button"
-      className={cn(
-        "flex cursor-default items-center justify-center py-1",
-        className
-      )}
-      {...props}
-    >
-      <ChevronUpIcon className="size-4" />
-    </SelectPrimitive.ScrollUpButton>
-  )
+function SelectGroup(props: SelectGroupProps) {
+  return <optgroup data-slot="select-group" {...props} />
 }
 
-function SelectScrollDownButton({
-  className,
-  ...props
-}: React.ComponentProps<typeof SelectPrimitive.ScrollDownButton>) {
-  return (
-    <SelectPrimitive.ScrollDownButton
-      data-slot="select-scroll-down-button"
-      className={cn(
-        "flex cursor-default items-center justify-center py-1",
-        className
-      )}
-      {...props}
-    >
-      <ChevronDownIcon className="size-4" />
-    </SelectPrimitive.ScrollDownButton>
-  )
-}
-
-export {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectScrollDownButton,
-  SelectScrollUpButton,
-  SelectSeparator,
-  SelectTrigger,
-  SelectValue,
-}
+export { Select, SelectGroup, SelectOption }

@@ -6,7 +6,7 @@ Modern Pokedex application built with Next.js 16, React 19, and TypeScript.
 
 - **Framework**: Next.js 16.1.1 (App Router)
 - **UI**: React 19.2.3
-- **Styling**: Tailwind CSS 4 + shadcn/ui + Radix UI
+- **Styling**: Tailwind CSS 4 + [GooseUI](https://gooseui.pro)
 - **State Management**: Zustand 5 (client state) + TanStack React Query 5 (server state)
 - **Language**: TypeScript 5
 - **Icons**: Lucide React
@@ -45,7 +45,8 @@ pokedex/
 │   └── quiz/              # Quiz game page
 │
 ├── components/
-│   ├── ui/                # shadcn/ui components (Button, Card, Dialog, etc.)
+│   ├── ui/                # GooseUI components (Button, Card, Dialog, etc.)
+│   ├── blocks/            # GooseUI blocks (floating header, list of features)
 │   ├── pokemon/           # Pokemon-specific components
 │   ├── quiz/              # Quiz game components
 │   │   ├── pokemon-card.tsx
@@ -55,11 +56,11 @@ pokedex/
 │   │   ├── compare-dialog.tsx
 │   │   ├── evolution-chain.tsx
 │   │   └── stats-chart.tsx
-│   ├── shared/            # Shared components (Header, TypeFilter)
+│   ├── shared/            # Shared components (Header, HoverLink)
 │   └── providers/         # Context providers (QueryProvider)
 │
 ├── hooks/                  # Custom React hooks
-│   ├── use-pokemon-list.ts  # Infinite query for Pokemon list
+│   ├── use-random-pokemon.ts # Round of the quiz
 │   ├── use-pokemon.ts       # Single Pokemon data + species + evolution
 │   └── use-debounce.ts      # Debounced callback for search
 │
@@ -81,7 +82,7 @@ pokedex/
 
 ### Prerequisites
 
-- Node.js 18+
+- Node.js 20.9+
 - npm/yarn/pnpm
 
 ### Installation
@@ -115,10 +116,10 @@ This project uses [PokéAPI](https://pokeapi.co/) - a free RESTful Pokemon API.
 | `npm run start` | Start production server |
 | `npm run lint` | Run ESLint |
 
-## Adding shadcn/ui Components
+## Adding GooseUI Components
 
 ```bash
-npx shadcn@latest add <component-name>
+npx shadcn@latest add @gooseui/<component-name>
 ```
 
 ## License

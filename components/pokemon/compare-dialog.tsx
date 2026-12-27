@@ -1,116 +1,79 @@
 'use client';
 
-import { PokemonImage } from '@/components/pokemon/pokemon-image';
 import { X } from 'lucide-react';
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { Popup, PopupBody, PopupFooter } from '@/components/pokemon/popup';
+import { PokemonImage } from '@/components/pokemon/pokemon-image';
+import { STAT_NAMES, StatsRadar } from '@/components/pokemon/stats-chart';
+import { TypeBadges } from '@/components/pokemon/type-badges';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
-import { POPUP_BODY, POPUP_FOOTER, POPUP_FRAME } from './popup-frame';
-import { StatsChart } from './stats-chart';
+import { DialogTitle } from '@/components/ui/dialog';
 import { Separator } from '@/components/ui/separator';
-import { useCompareStore } from '@/stores/compare-store';
-import { useIsMobile } from '@/hooks/use-media-query';
-import {
-  formatPokemonName,
-  formatPokemonId,
-  formatHeight,
-  formatWeight,
-} from '@/lib/api/pokeapi';
-import { TYPE_COLORS, TYPE_BG_COLORS, type Pokemon, type PokemonTypeName } from '@/lib/types/pokemon';
+import { formatHeight, formatPokemonId, formatPokemonName, formatWeight } from '@/lib/api/pokeapi';
+import { TYPE_BG_COLORS, type Pokemon, type PokemonTypeName } from '@/lib/types/pokemon';
 import { cn } from '@/lib/utils';
+import { useCompareStore } from '@/stores/compare-store';
 
-const STAT_NAMES: Record<string, string> = {
-  hp: 'HP',
-  attack: 'Attack',
-  defense: 'Defense',
-  'special-attack': 'Sp. Atk',
-  'special-defense': 'Sp. Def',
-  speed: 'Speed',
-};
+const typeOf = (pokemon: Pokemon) => pokemon.types[0]?.type.name as PokemonTypeName;
+const statOf = (pokemon: Pokemon, name: string) => pokemon.stats.find(({ stat }) => stat.name === name)?.base_stat ?? 0;
+const totalOf = (pokemon: Pokemon) => pokemon.stats.reduce((sum, stat) => sum + stat.base_stat, 0);
 
 interface CompareSlotProps {
   pokemon: Pokemon | null;
   slot: 1 | 2;
   onRemove: () => void;
+  /** Edge of the chart when there is something to compare with */
+  max?: number;
 }
 
-interface CompareSlotWithChartProps extends CompareSlotProps {
-  showChart?: boolean;
-}
-
-function CompareSlot({ pokemon, slot, onRemove, showChart }: CompareSlotWithChartProps) {
+function CompareSlot({ pokemon, slot, onRemove, max }: CompareSlotProps) {
   if (!pokemon) {
     return (
-      <Card className="flex h-full flex-col items-center justify-center border-2 border-dashed">
-        <CardContent className="p-6 text-center">
-          <p className="text-muted-foreground">Select a Pokemon</p>
-          <p className="text-sm text-muted-foreground">Slot {slot}</p>
-        </CardContent>
+      <Card className="items-center justify-center gap-1 border-2 border-dashed p-6 text-center text-muted-foreground shadow-none">
+        <p>Select a Pokemon</p>
+        <p className="text-sm">Slot {slot}</p>
       </Card>
     );
   }
 
-  const primaryType = pokemon.types[0]?.type.name as PokemonTypeName;
+  const name = formatPokemonName(pokemon.name);
 
   return (
     <Card className="relative overflow-hidden bg-background/40 py-0">
-      {/* Color accent stripe */}
-      <div className={cn('absolute left-0 top-0 bottom-0 w-2', TYPE_BG_COLORS[primaryType])} />
+      <div className={cn('absolute inset-y-0 left-0 w-2', TYPE_BG_COLORS[typeOf(pokemon)])} />
 
-      {/* Remove button */}
-      <button
+      <Button
+        variant="secondary"
+        size="icon"
         onClick={onRemove}
-        aria-label="Remove from comparison"
-        className="absolute top-2 right-2 z-10 p-1 rounded-full bg-muted/80 hover:bg-destructive hover:text-destructive-foreground transition-colors"
+        aria-label={`Remove ${name} from comparison`}
+        className="absolute top-2 right-2 z-10 size-7 rounded-full"
       >
-        <X className="h-3.5 w-3.5" />
-      </button>
+        <X className="size-3.5" />
+      </Button>
 
-      <CardContent className="p-4 pl-6 pr-8">
-        {/* Header with image */}
+      <CardContent className="p-4 pr-8 pl-6">
         <div className="flex items-start justify-between gap-3">
-          <div className="flex-1 min-w-0">
+          <div className="min-w-0 flex-1">
             <span className="text-xs text-muted-foreground">{formatPokemonId(pokemon.id)}</span>
-            <h3 className="mb-1 text-base leading-tight font-bold break-words">{formatPokemonName(pokemon.name)}</h3>
+            <h3 className="mb-1 text-base leading-tight font-bold break-words">{name}</h3>
             <div className="flex flex-wrap gap-1">
-              {pokemon.types.map((typeSlot) => {
-                const typeName = typeSlot.type.name as PokemonTypeName;
-                return (
-                  <Badge
-                    key={typeName}
-                    className={cn('capitalize text-xs px-2 py-0', TYPE_COLORS[typeName])}
-                  >
-                    {typeName}
-                  </Badge>
-                );
-              })}
+              <TypeBadges types={pokemon.types} />
             </div>
             <p className="mt-2 text-xs whitespace-nowrap text-muted-foreground">
               {formatHeight(pokemon.height)}, {formatWeight(pokemon.weight)}
             </p>
           </div>
 
-          {/* Image */}
-          <div className="relative h-20 w-20 flex-shrink-0 bg-muted/30 rounded-xl">
-            <PokemonImage
-              pokemonId={pokemon.id}
-              alt=""
-              fill
-              className="object-contain p-1"
-              sizes="80px"
-            />
+          <div className="relative size-20 shrink-0 rounded-xl bg-muted/30">
+            <PokemonImage pokemonId={pokemon.id} alt="" fill className="object-contain p-1" sizes="80px" />
           </div>
         </div>
 
-        {/* Chart inside card on mobile only */}
-        {showChart && (
-          <div className="mt-3 pt-3 border-t">
-            <StatsChart
-              stats={pokemon.stats}
-              type={primaryType}
-              compact
-            />
+        {/* On a phone the cards go one under another, so each one has its chart inside */}
+        {max && (
+          <div className="mt-3 border-t pt-3 md:hidden">
+            <StatsRadar name={name} stats={pokemon.stats} type={typeOf(pokemon)} max={max} className="max-w-60" />
           </div>
         )}
       </CardContent>
@@ -118,157 +81,73 @@ function CompareSlot({ pokemon, slot, onRemove, showChart }: CompareSlotWithChar
   );
 }
 
-interface CompareContentProps {
-  pokemon1: Pokemon | null;
-  pokemon2: Pokemon | null;
-  removeFromCompare: (slot: 1 | 2) => void;
-  isMobile: boolean;
+function StatRow({ name, values: [first, second], className }: { name: string; values: [number, number]; className?: string }) {
+  return (
+    <div className={cn('grid grid-cols-3 items-center gap-4 text-sm font-medium tabular-nums', className)}>
+      <span className={cn('text-right', first > second && 'text-success')}>{first}</span>
+      <span className="text-center font-normal text-muted-foreground">{name}</span>
+      <span className={cn(second > first && 'text-success')}>{second}</span>
+    </div>
+  );
 }
 
-function CompareContent({
-  pokemon1,
-  pokemon2,
-  removeFromCompare,
-  isMobile,
-}: CompareContentProps) {
-  const getStatWinner = (statName: string): 'pokemon1' | 'pokemon2' | 'tie' => {
-    if (!pokemon1 || !pokemon2) return 'tie';
-
-    const stat1 = pokemon1.stats.find((s) => s.stat.name === statName)?.base_stat || 0;
-    const stat2 = pokemon2.stats.find((s) => s.stat.name === statName)?.base_stat || 0;
-
-    if (stat1 > stat2) return 'pokemon1';
-    if (stat2 > stat1) return 'pokemon2';
-    return 'tie';
-  };
-
-  const total1 = pokemon1?.stats.reduce((sum, s) => sum + s.base_stat, 0) || 0;
-  const total2 = pokemon2?.stats.reduce((sum, s) => sum + s.base_stat, 0) || 0;
-
+function Comparison({ pokemon1, pokemon2, max }: { pokemon1: Pokemon; pokemon2: Pokemon; max: number }) {
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        {/* Pokemon 1 */}
-        <CompareSlot
-          pokemon={pokemon1}
-          slot={1}
-          onRemove={() => removeFromCompare(1)}
-          showChart={isMobile && !!pokemon1 && !!pokemon2}
-        />
-
-        {/* Pokemon 2 */}
-        <CompareSlot
-          pokemon={pokemon2}
-          slot={2}
-          onRemove={() => removeFromCompare(2)}
-          showChart={isMobile && !!pokemon1 && !!pokemon2}
-        />
+    <>
+      <div className="grid grid-cols-2 gap-4 max-md:hidden">
+        {[pokemon1, pokemon2].map((pokemon) => (
+          <StatsRadar
+            key={pokemon.id}
+            name={formatPokemonName(pokemon.name)}
+            stats={pokemon.stats}
+            type={typeOf(pokemon)}
+            max={max}
+            className="max-w-60"
+          />
+        ))}
       </div>
 
-      {/* Charts - only on desktop, on mobile they're inside cards */}
-      {!isMobile && pokemon1 && pokemon2 && (
-        <div className="grid grid-cols-2 gap-4">
-          <StatsChart
-            stats={pokemon1.stats}
-            type={pokemon1.types[0]?.type.name as PokemonTypeName}
-            compact
+      <Separator />
+
+      <div className="space-y-1.5">
+        {pokemon1.stats.map(({ stat }) => (
+          <StatRow
+            key={stat.name}
+            name={STAT_NAMES[stat.name] ?? stat.name}
+            values={[statOf(pokemon1, stat.name), statOf(pokemon2, stat.name)]}
           />
-          <StatsChart
-            stats={pokemon2.stats}
-            type={pokemon2.types[0]?.type.name as PokemonTypeName}
-            compact
-          />
-        </div>
-      )}
-
-      {/* Summary */}
-      {pokemon1 && pokemon2 && (
-        <>
-          <Separator />
-
-          <div className="space-y-1.5">
-            {pokemon1.stats.map((stat) => {
-              const winner = getStatWinner(stat.stat.name);
-              const stat1 = stat.base_stat;
-              const stat2 =
-                pokemon2.stats.find((s) => s.stat.name === stat.stat.name)
-                  ?.base_stat || 0;
-
-              return (
-                <div
-                  key={stat.stat.name}
-                  className="grid grid-cols-3 items-center gap-4 text-sm"
-                >
-                  <span
-                    className={cn(
-                      'text-right font-medium',
-                      winner === 'pokemon1' && 'text-green-600'
-                    )}
-                  >
-                    {stat1}
-                  </span>
-                  <span className="text-center text-muted-foreground">
-                    {STAT_NAMES[stat.stat.name]}
-                  </span>
-                  <span
-                    className={cn(
-                      'font-medium',
-                      winner === 'pokemon2' && 'text-green-600'
-                    )}
-                  >
-                    {stat2}
-                  </span>
-                </div>
-              );
-            })}
-
-            <Separator />
-
-            <div className="grid grid-cols-3 items-center gap-4 text-sm font-bold">
-              <span
-                className={cn(
-                  'text-right',
-                  total1 > total2 && 'text-green-600'
-                )}
-              >
-                {total1}
-              </span>
-              <span className="text-center">Total</span>
-              <span className={cn(total2 > total1 && 'text-green-600')}>
-                {total2}
-              </span>
-            </div>
-          </div>
-        </>
-      )}
-    </div>
+        ))}
+        <Separator />
+        <StatRow name="Total" values={[totalOf(pokemon1), totalOf(pokemon2)]} className="font-bold" />
+      </div>
+    </>
   );
 }
 
 /** The comparison without its popup: the card of a Pokemon shows it in its own one. */
 export function ComparePanel({ closeLabel, onClose }: { closeLabel: string; onClose: () => void }) {
   const { pokemon1, pokemon2, removeFromCompare, clearCompare } = useCompareStore();
-  const isMobile = useIsMobile();
+  const max =
+    pokemon1 && pokemon2 ? Math.max(...[...pokemon1.stats, ...pokemon2.stats].map((stat) => stat.base_stat)) : undefined;
 
   return (
     <>
-      <div className={cn(POPUP_BODY, 'p-6')}>
-        <DialogTitle className="mb-4 pr-8 text-2xl font-bold">Compare Pokemon</DialogTitle>
-        <CompareContent
-          pokemon1={pokemon1}
-          pokemon2={pokemon2}
-          removeFromCompare={removeFromCompare}
-          isMobile={isMobile}
-        />
-      </div>
-      <div className={POPUP_FOOTER}>
+      <PopupBody className="space-y-4 p-6">
+        <DialogTitle className="pr-8 text-2xl font-bold">Compare Pokemon</DialogTitle>
+        <div className="grid gap-4 md:grid-cols-2">
+          <CompareSlot pokemon={pokemon1} slot={1} max={max} onRemove={() => removeFromCompare(1)} />
+          <CompareSlot pokemon={pokemon2} slot={2} max={max} onRemove={() => removeFromCompare(2)} />
+        </div>
+        {pokemon1 && pokemon2 && max && <Comparison pokemon1={pokemon1} pokemon2={pokemon2} max={max} />}
+      </PopupBody>
+      <PopupFooter>
         <Button variant="ghost" onClick={clearCompare}>
           Clear all
         </Button>
         <Button variant="ghost" onClick={onClose}>
           {closeLabel}
         </Button>
-      </div>
+      </PopupFooter>
     </>
   );
 }
@@ -278,10 +157,8 @@ export function CompareDialog() {
   const { isOpen, inCard, setIsOpen } = useCompareStore();
 
   return (
-    <Dialog open={isOpen && !inCard} onOpenChange={setIsOpen}>
-      <DialogContent aria-describedby={undefined} className={POPUP_FRAME}>
-        <ComparePanel closeLabel="Close" onClose={() => setIsOpen(false)} />
-      </DialogContent>
-    </Dialog>
+    <Popup open={isOpen && !inCard} onOpenChange={setIsOpen}>
+      <ComparePanel closeLabel="Close" onClose={() => setIsOpen(false)} />
+    </Popup>
   );
 }

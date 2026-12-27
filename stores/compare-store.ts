@@ -28,8 +28,8 @@ export const useCompareStore = create<CompareState>((set, get) => ({
 
     // Проверяем, не добавлен ли уже
     if (pokemon1?.id === pokemon.id || pokemon2?.id === pokemon.id) {
-      // Оба уже выбраны: показываем сравнение ещё раз
-      if (pokemon1 && pokemon2) set({ isOpen: true });
+      // Оба уже выбраны: показываем сравнение ещё раз. Выбран только этот: снимаем выбор
+      set(pokemon1 && pokemon2 ? { isOpen: true } : { pokemon1: null, pokemon2: null });
       return;
     }
 

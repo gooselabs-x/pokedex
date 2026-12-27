@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { CardsInPopup } from './cards-in-popup';
 import { PokemonCard } from './pokemon-card';
 import { PokemonCardSkeleton } from './pokemon-card-skeleton';
-import { NothingFound, useFoundPokemon } from './pokemon-list-provider';
+import { NothingFound } from './nothing-found-lazy';
+import { useFoundPokemon } from './pokemon-list-provider';
 import type { PokemonSummary } from '@/lib/types/pokemon';
 
 const STEP = 24;

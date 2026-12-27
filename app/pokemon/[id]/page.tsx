@@ -46,7 +46,9 @@ export default async function PokemonPage({ params }: PokemonPageProps) {
     <>
       <Header />
       <HydrationBoundary state={dehydrate(queryClient)}>
-        <PokemonDetail id={id} />
+        <main>
+          <PokemonDetail id={id} />
+        </main>
       </HydrationBoundary>
     </>
   );

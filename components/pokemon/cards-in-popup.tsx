@@ -21,8 +21,11 @@ export function CardsInPopup({ children }: { children: ReactNode }) {
     const next = cardIdOfClick(event);
     if (!next) return;
     event.preventDefault();
-    // Safari does not focus a link on a press, and the popup gives the focus back to what had it
-    (event.target as HTMLElement).closest('a')?.focus({ preventScroll: true });
+    // The popup gives the focus back to what had it. Safari does not focus a link on a press,
+    // and the pictures of the wall are not in the Tab order, so they do not get it at all
+    const link = (event.target as HTMLElement).closest('a');
+    if (link && link.tabIndex >= 0) link.focus({ preventScroll: true });
+    else if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     window.history.pushState(null, '', `/pokemon/${next}`);
   }
 

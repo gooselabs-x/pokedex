@@ -1,20 +1,19 @@
 'use client';
 
-import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { useEffect, useRef, type MouseEvent } from 'react';
 import Link from 'next/link';
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { DialogTitle } from '@/components/ui/dialog';
 import { ComparePanel } from '@/components/pokemon/compare-dialog';
 import { PokemonInfo, PokemonInfoSkeleton, PokemonStripe } from '@/components/pokemon/pokemon-detail';
-import { POPUP_BODY, POPUP_FOOTER, POPUP_FRAME } from '@/components/pokemon/popup-frame';
+import { Popup, PopupBody, PopupFooter } from '@/components/pokemon/popup';
 import { usePokemon } from '@/hooks/use-pokemon';
 import { extractEvolutionChainId } from '@/lib/api/pokeapi';
 import { cardIdOfClick } from '@/lib/card-link';
 import { TOTAL_POKEMON } from '@/lib/constants/generations';
 import type { PokemonCardData } from '@/lib/types/pokemon';
-import { cn } from '@/lib/utils';
 import { useCompareStore } from '@/stores/compare-store';
 
 /** Takes the whole card from our server and puts it where usePokemon looks for its parts. */
@@ -38,17 +37,12 @@ async function loadCard(queryClient: QueryClient, id: string) {
 export function PokemonDialog({ id }: { id: string | null }) {
   const { isOpen: comparing, setIsOpen: setComparing, setInCard } = useCompareStore();
 
-  // What was open stays in the closing dialog until the animation ends
-  const [shown, setShown] = useState({ id, comparing });
-  if (id && (id !== shown.id || comparing !== shown.comparing)) setShown({ id, comparing });
-
   const isOpen = id !== null;
   useEffect(() => {
     setInCard(isOpen);
     return () => setInCard(false);
   }, [isOpen, setInCard]);
 
-  const opener = useRef<Element | null>(null);
   const closing = useRef(false);
   useEffect(() => {
     closing.current = false;
@@ -70,30 +64,13 @@ export function PokemonDialog({ id }: { id: string | null }) {
   }
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && close()}>
-      <DialogContent
-        aria-describedby={undefined}
-        onClickCapture={openInside}
-        onOpenAutoFocus={(event) => {
-          opener.current = document.activeElement;
-          // The dialog itself, not the close button: after a press with the mouse a ring there is noise
-          event.preventDefault();
-          (event.currentTarget as HTMLElement).focus();
-        }}
-        onCloseAutoFocus={(event) => {
-          event.preventDefault();
-          // The pictures of the wall are not in the Tab order, only a link from the list takes the focus back
-          if (opener.current instanceof HTMLElement && opener.current.tabIndex >= 0) opener.current.focus();
-        }}
-        className={POPUP_FRAME}
-      >
-        {shown.comparing ? (
-          <ComparePanel closeLabel="Back to the card" onClose={() => setComparing(false)} />
-        ) : (
-          shown.id && <DialogCard key={shown.id} id={shown.id} />
-        )}
-      </DialogContent>
-    </Dialog>
+    <Popup open={isOpen} onOpenChange={(open) => !open && close()} onClickCapture={openInside}>
+      {comparing ? (
+        <ComparePanel closeLabel="Back to the card" onClose={() => setComparing(false)} />
+      ) : (
+        id && <DialogCard key={id} id={id} />
+      )}
+    </Popup>
   );
 }
 
@@ -115,16 +92,16 @@ function DialogCard({ id }: { id: string }) {
   );
 }
 
-const BODY = cn(POPUP_BODY, 'py-6 pl-8 pr-6 [&>:first-child]:pr-8');
+const BODY = 'py-6 pr-6 pl-8 [&>:first-child]:pr-8';
 
 function LoadingCard() {
   return (
     <>
       <PokemonStripe />
-      <div className={BODY}>
+      <PopupBody className={BODY}>
         <DialogTitle className="sr-only">Loading Pokemon</DialogTitle>
         <PokemonInfoSkeleton />
-      </div>
+      </PopupBody>
     </>
   );
 }
@@ -136,32 +113,32 @@ function LoadedCard({ id }: { id: string }) {
 
   if (isError || !pokemon) {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
+      <PopupBody className="flex flex-col items-center justify-center gap-4 p-8 text-center">
         <DialogTitle>This Pokemon did not load</DialogTitle>
         <Button variant="outline" onClick={() => window.location.reload()}>
           Try again
         </Button>
-      </div>
+      </PopupBody>
     );
   }
 
   return (
     <>
       <PokemonStripe pokemon={pokemon} />
-      <div className={BODY}>
+      <PopupBody className={BODY}>
         <PokemonInfo pokemon={pokemon} species={species} evolutionChain={evolutionChain} title={DialogTitle} />
-      </div>
+      </PopupBody>
     </>
   );
 }
 
 function Neighbours({ id }: { id: number }) {
   return (
-    <div className={POPUP_FOOTER}>
+    <PopupFooter>
       {id > 1 ? (
         <Button variant="ghost" asChild>
           <Link href={`/pokemon/${id - 1}`} prefetch={false}>
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeft />
             Previous
           </Link>
         </Button>
@@ -172,10 +149,10 @@ function Neighbours({ id }: { id: number }) {
         <Button variant="ghost" asChild>
           <Link href={`/pokemon/${id + 1}`} prefetch={false}>
             Next
-            <ArrowRight className="h-4 w-4" />
+            <ArrowRight />
           </Link>
         </Button>
       )}
-    </div>
+    </PopupFooter>
   );
 }
