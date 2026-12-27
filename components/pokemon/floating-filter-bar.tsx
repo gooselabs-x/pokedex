@@ -92,11 +92,11 @@ function FilterContent({ selectedType, onTypeSelect }: FilterContentProps) {
 }
 
 const VIEWS = [
-  { segment: null, href: '/pokemon', label: 'Grid', Icon: LayoutGrid },
-  { segment: 'wall', href: '/pokemon/wall', label: 'Wall', Icon: Move },
+  { segment: null, href: '/pokemon', label: 'Wall', Icon: Move },
+  { segment: 'grid', href: '/pokemon/grid', label: 'Grid', Icon: LayoutGrid },
 ];
 
-/** The same list as a grid of cards or as a wall to drag. */
+/** The same list as a wall to drag or as a grid of cards. */
 function ViewSwitch() {
   // Not the address: an open card changes it, and the view behind the card stays
   const current = useSelectedLayoutSegment();

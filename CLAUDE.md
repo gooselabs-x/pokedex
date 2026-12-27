@@ -22,8 +22,8 @@ This is a Pokedex web application built with Next.js 16 (App Router), React 19, 
 |-------|-------------|
 | `/` | Landing page |
 | `/pokemon/[id]` | Pokemon detail page with stats, evolution, moves |
-| `/pokemon` | List of all Pokemon as a grid, with search and type filter |
-| `/pokemon/wall` | The same list as an endless draggable wall (`/wall` redirects here) |
+| `/pokemon` | List of all Pokemon as an endless draggable wall, with search and type filter (`/wall` and `/pokemon/wall` redirect here) |
+| `/pokemon/grid` | The same list as a grid of cards |
 | `/api/pokemon/[id]` | Card of one Pokemon for the popup, from the server cache |
 | `/quiz` | "Who's That Pokemon?" silhouette guessing game |
 
@@ -32,7 +32,7 @@ This is a Pokedex web application built with Next.js 16 (App Router), React 19, 
 ```
 app/
   ├── layout.tsx       → Root layout with QueryProvider
-  ├── page.tsx         → Home page (Pokemon grid)
+  ├── page.tsx         → Landing page
   ├── globals.css      → Global styles + CSS variables
   └── pokemon/
       └── [id]/
@@ -60,7 +60,7 @@ stores/                → filter-store, compare-store, quiz-store (Zustand)
 | Component | Location | Description |
 |-----------|----------|-------------|
 | `PokemonListProvider` | `components/pokemon/` | The whole list from the server; `useFoundPokemon()` is what the search and the filter leave of it |
-| `PokemonGrid`, `PokemonWall` | `components/pokemon/` | Two views of that list, the switch is in `FloatingFilterBar` |
+| `PokemonWall`, `PokemonGrid` | `components/pokemon/` | Two views of that list, the wall first, the switch is in `FloatingFilterBar` |
 | `CardsInPopup` | `components/pokemon/` | Opens the card of a pressed Pokemon over the list |
 | `PokemonCard` | `components/pokemon/` | Card for grid (memoized) |
 | `PokemonDetail` | `components/pokemon/` | Full pokemon info page |
