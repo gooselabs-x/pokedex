@@ -17,7 +17,7 @@ const MONTH = 60 * 60 * 24 * 30;
 
 export const cachedPokemon = unstable_cache(getPokemon, ['pokemon-1'], { revalidate: MONTH });
 export const cachedSpecies = unstable_cache(getPokemonSpecies, ['pokemon-species-1'], { revalidate: MONTH });
-const cachedEvolution = unstable_cache(getEvolutionChain, ['evolution-chain-1'], { revalidate: MONTH });
+export const cachedEvolution = unstable_cache(getEvolutionChain, ['evolution-chain-1'], { revalidate: MONTH });
 
 /** Готовая страница живёт столько, сколько самый недолгий кэш внутри неё: здесь минуту */
 const keepForMinute = unstable_cache(async () => true, ['pokemon-failed'], { revalidate: 60 });

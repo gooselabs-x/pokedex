@@ -1,9 +1,12 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from 'react';
+import dynamic from 'next/dynamic';
 import Image, { getImageProps } from 'next/image';
+import { usePathname } from 'next/navigation';
 import { InfiniteGrid } from '@/components/ui/infinite-grid';
 import { formatPokemonName, getPokemonImageUrl } from '@/lib/api/pokeapi';
+import { cardIdOfClick, cardIdOfPath } from '@/lib/card-link';
 import { itemAt, rowShift } from '@/lib/infinite-pan';
 import { cn } from '@/lib/utils';
 import { useImageStyleStore, type ImageStyle } from '@/stores/image-style-store';
@@ -157,26 +160,60 @@ function useWallItems(count: number, names?: string[]) {
   }, [count, names, style]);
 }
 
+const loadDialog = () => import('./pokemon-dialog').then((m) => m.PokemonDialog);
+const PokemonDialog = dynamic(loadDialog, { ssr: false });
+
+/**
+ * A press on a Pokemon opens its card over the wall, and the wall stays where it was.
+ * The address becomes the one of the Pokemon page without loading that page: after a reload it is the page itself.
+ */
+function CardsOverWall({ children }: { children: ReactNode }) {
+  const id = cardIdOfPath(usePathname());
+  const [wasOpen, setWasOpen] = useState(false);
+  if (id && !wasOpen) setWasOpen(true);
+
+  function open(event: MouseEvent<HTMLElement>) {
+    const next = cardIdOfClick(event);
+    if (!next) return;
+    event.preventDefault();
+    window.history.pushState(null, '', `/pokemon/${next}`);
+  }
+
+  return (
+    <>
+      {/* The code of the card comes with the first touch of the wall, before anything is pressed */}
+      <div className="contents" onPointerEnter={() => void loadDialog()} onFocus={() => void loadDialog()} onClick={open}>
+        {children}
+      </div>
+      {wasOpen && <PokemonDialog id={id} />}
+    </>
+  );
+}
+
 export function PokemonWall({ names }: { names: string[] }) {
   return (
-    <InfiniteGrid
-      items={useWallItems(names.length, names)}
-      wheel
-      remember="pokemon-wall"
-      label="Pokemon wall"
-      className="h-[calc(100svh-4rem)] max-h-none rounded-none bg-background"
-    />
+    <CardsOverWall>
+      <InfiniteGrid
+        items={useWallItems(names.length, names)}
+        wheel
+        remember="pokemon-wall"
+        label="Pokemon wall"
+        className="h-[calc(100svh-4rem)] max-h-none rounded-none bg-background"
+      />
+    </CardsOverWall>
   );
 }
 
 /** The first generation slowly floating behind a hero. On a phone only a sideways drag moves it, the page scrolls as usual. */
 export function PokemonBackdrop({ className }: { className?: string }) {
   return (
-    <InfiniteGrid
-      items={useWallItems(151)}
-      drift={16}
-      decorative
-      className={cn('h-full max-h-none touch-pan-y rounded-none bg-background', className)}
-    />
+    <CardsOverWall>
+      <InfiniteGrid
+        items={useWallItems(151)}
+        drift={16}
+        decorative
+        className={cn('h-full max-h-none touch-pan-y rounded-none bg-background', className)}
+      />
+    </CardsOverWall>
   );
 }
