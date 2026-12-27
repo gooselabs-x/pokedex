@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-This is a Pokedex web application built with Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, and shadcn/ui components.
+This is a Pokedex web application built with Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, and [GooseUI](https://gooseui.pro) components.
 
 ## Tech Stack
 
@@ -10,8 +10,7 @@ This is a Pokedex web application built with Next.js 16 (App Router), React 19, 
 - **React 19.2.3** - UI library
 - **TypeScript 5** - Type safety
 - **Tailwind CSS 4** - Utility-first CSS (OKHSL color system)
-- **shadcn/ui** - Component library (New York style)
-- **Radix UI** - Accessible component primitives
+- **GooseUI** - Component library, installed as source code with the shadcn CLI. Works on native HTML (`dialog`, `details`, `select`, radio buttons), without Radix
 - **Zustand 5** - Client-side state management
 - **TanStack React Query 5** - Server state and caching
 - **Lucide React** - Icons
@@ -39,10 +38,11 @@ app/
           └── page.tsx → Pokemon detail page
 
 components/
-  ├── ui/              → shadcn/ui base components
+  ├── ui/              → GooseUI components
+  ├── blocks/          → GooseUI blocks: floating header, list of features
   ├── pokemon/         → Pokemon-specific components
   ├── quiz/            → Quiz game components
-  ├── shared/          → Header, TypeFilter
+  ├── shared/          → Header, HoverLink, ImageStyleToggle
   └── providers/       → QueryProvider
 
 hooks/                 → use-pokemon, use-debounce, use-random-pokemon
@@ -64,13 +64,13 @@ stores/                → filter-store, compare-store, quiz-store (Zustand)
 | `CardsInPopup` | `components/pokemon/` | Opens the card of a pressed Pokemon over the list |
 | `PokemonCard` | `components/pokemon/` | Card for grid (memoized) |
 | `PokemonDetail` | `components/pokemon/` | Full pokemon info page |
-| `PokemonDialog` | `components/pokemon/` | The same card over a wall. Its address is `/pokemon/[id]` (history API), Back closes it |
-| `CompareDialog` | `components/pokemon/` | Side-by-side comparison modal |
-| `PokemonSearch` | `components/pokemon/` | Debounced search input |
-| `TypeFilter` | `components/shared/` | 18 type filter buttons |
-| `Header` | `components/shared/` | Navigation + compare button |
+| `Popup` | `components/pokemon/` | The only popup of the site, one size for the card and the comparison. Never open one popup over another |
+| `PokemonDialog` | `components/pokemon/` | The same card over a wall, in `Popup`. Its address is `/pokemon/[id]` (history API), Back closes it |
+| `CompareDialog` | `components/pokemon/` | Side-by-side comparison, in `Popup` |
+| `FloatingFilterBar` | `components/pokemon/` | View, search and type filter below the list |
+| `Header` | `components/shared/` | GooseUI `HeaderFloating` with the 2D/3D switch and the compare button. It floats and takes no room, so a page leaves the first 5rem for it (`pt-20`, `pt-24`) |
 | `QuizGame` | `components/quiz/` | "Who's That Pokemon?" game |
-| `PokemonSilhouette` | `components/quiz/` | Silhouette image (CSS filter) |
+| `PokemonSilhouette` | `components/quiz/` | GooseUI `SilhouetteReveal` |
 | `GenerationSelect` | `components/quiz/` | Gen 1-9 filter dropdown |
 
 ## Coding Conventions
@@ -84,8 +84,8 @@ stores/                → filter-store, compare-store, quiz-store (Zustand)
 ### Styling
 - Use Tailwind CSS classes
 - Use `cn()` utility from `@/lib/utils` for conditional classes
-- Follow shadcn/ui patterns for new UI components
-- Type colors: `TYPE_COLORS` in `lib/types/pokemon.ts`
+- Take controls from GooseUI and do not edit them in `components/ui/`: pass classes and props from outside. No hand-made buttons, inputs, dialogs or tabs
+- Type colors: `TYPE_COLORS` in `lib/types/pokemon.ts`. To paint a GooseUI component in the color of a type, put `style={typeTheme(type)}` on it or around it
 
 ### State Management
 - **Zustand** for client-side state (filters, UI state)
@@ -118,13 +118,13 @@ npm run lint     # ESLint check
 
 GitHub Actions (`.github/workflows/build.yml`) checks types, builds the site and pushes the image to `ghcr.io/goosen-x/pokedex` after a push to `main`. Then `ssh goosen /root/pokedex/deploy/deploy.sh` downloads the image and restarts the site; if the new version does not come up, the script puts the previous one back. Resized pictures and answers of PokeAPI live in a Docker volume and survive a deploy.
 
-## Adding shadcn/ui Components
+## Adding GooseUI Components
 
 ```bash
-npx shadcn@latest add <component-name>
+npx shadcn@latest add @gooseui/<component-name>
 ```
 
-Components will be added to `components/ui/`.
+The `@gooseui` registry is set in `components.json`. Components go to `components/ui/`, blocks to `components/blocks/`; ESLint skips both. `infinite-grid.tsx` is not in the registry and has options of its own.
 
 ## Important Notes
 

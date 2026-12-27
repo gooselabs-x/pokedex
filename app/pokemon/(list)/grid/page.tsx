@@ -10,7 +10,7 @@ export const revalidate = 2592000;
 
 export default function PokemonGridPage() {
   return (
-    <div className="container mx-auto px-4 pt-4 pb-24">
+    <div className="container mx-auto px-4 pt-24 pb-24">
       <h1 className="sr-only">All Pokemon in a grid</h1>
       <PokemonGrid />
     </div>

@@ -3,15 +3,17 @@
 import { PokemonImage } from '@/components/pokemon/pokemon-image';
 import type { ElementType } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Heart } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Heart } from 'lucide-react';
 import { usePokemon } from '@/hooks/use-pokemon';
 import { useCompareStore } from '@/stores/compare-store';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Toggle } from '@/components/ui/toggle';
 import { Skeleton } from '@/components/ui/skeleton';
 import { StatsChart } from './stats-chart';
+import { TypeBadges } from './type-badges';
 import { EvolutionChain } from './evolution-chain';
 import {
   formatPokemonName,
@@ -25,7 +27,6 @@ import {
 } from '@/lib/api/pokeapi';
 import {
   TYPE_BG_COLORS,
-  TYPE_COLORS,
   type EvolutionChain as EvolutionChainType,
   type Pokemon,
   type PokemonSpecies,
@@ -48,24 +49,21 @@ export function PokemonDetail({ id }: PokemonDetailProps) {
 
   if (isError || !pokemon) {
     return (
-      <Card className="mx-auto max-w-md border-destructive/50">
-        <CardContent className="flex flex-col items-center justify-center py-12">
-          <p className="mb-4 text-lg text-destructive">
-            Error loading Pokemon: {error?.message || 'Pokemon not found'}
-          </p>
-          <Link href="/">
-            <Button>Back to Home</Button>
-          </Link>
-        </CardContent>
-      </Card>
+      <div className="flex min-h-[80svh] flex-col items-center justify-center gap-4 p-8 text-center">
+        <h1 className="text-lg font-semibold">This Pokemon did not load</h1>
+        <p className="text-sm text-muted-foreground">{error?.message || 'Pokemon not found'}</p>
+        <Button asChild>
+          <Link href="/pokemon">All Pokemon</Link>
+        </Button>
+      </div>
     );
   }
 
   return (
-    <div className="container mx-auto px-4 py-6 pb-24 max-w-3xl">
-      <Card className="relative overflow-hidden border">
+    <div className="container mx-auto max-w-3xl px-4 pt-24 pb-24">
+      <Card className="relative overflow-hidden">
         <PokemonStripe pokemon={pokemon} />
-        <CardContent className="px-6 pl-8 py-0">
+        <CardContent className="pl-8">
           <PokemonInfo pokemon={pokemon} species={species} evolutionChain={evolutionChain} />
         </CardContent>
       </Card>
@@ -75,7 +73,7 @@ export function PokemonDetail({ id }: PokemonDetailProps) {
         {pokemon.id > 1 && (
           <Button variant="ghost" size="icon" className="rounded-full" asChild>
             <Link href={`/pokemon/${pokemon.id - 1}`} aria-label="Previous Pokemon">
-              <ArrowLeft className="h-4 w-4" />
+              <ArrowLeft />
             </Link>
           </Button>
         )}
@@ -85,7 +83,7 @@ export function PokemonDetail({ id }: PokemonDetailProps) {
         {pokemon.id < TOTAL_POKEMON && (
           <Button variant="ghost" size="icon" className="rounded-full" asChild>
             <Link href={`/pokemon/${pokemon.id + 1}`} aria-label="Next Pokemon">
-              <ArrowLeft className="h-4 w-4 rotate-180" />
+              <ArrowRight />
             </Link>
           </Button>
         )}
@@ -125,33 +123,22 @@ export function PokemonInfo({ pokemon, species, evolutionChain, title: Title = '
             <span className="text-muted-foreground">{formatPokemonId(pokemon.id)}</span>
           </div>
           <div className="flex items-center gap-2 flex-wrap">
-            {pokemon.types.map((typeSlot) => {
-              const typeName = typeSlot.type.name as PokemonTypeName;
-              return (
-                <Badge
-                  key={typeName}
-                  className={cn('capitalize', TYPE_COLORS[typeName])}
-                >
-                  {typeName}
-                </Badge>
-              );
-            })}
+            <TypeBadges types={pokemon.types} />
             {species && (
               <span className="text-muted-foreground text-sm">• {getEnglishGenus(species)}</span>
             )}
           </div>
         </div>
-        <Button
-          variant="ghost"
+        <Toggle
           size="icon"
-          className={cn(isSelected && 'text-red-500')}
-          onClick={() => addToCompare(pokemon)}
+          pressed={isSelected}
+          onPressedChange={() => addToCompare(pokemon)}
           title={isSelected ? 'Added to compare' : 'Add to compare'}
           aria-label="Compare"
-          aria-pressed={isSelected}
+          className="data-[state=on]:bg-transparent data-[state=on]:text-red-500 data-[state=on]:hover:bg-muted data-[state=on]:hover:text-red-500 dark:data-[state=on]:hover:bg-muted"
         >
-          <Heart className={cn('h-5 w-5', isSelected && 'fill-current')} />
-        </Button>
+          <Heart className={cn('size-5', isSelected && 'fill-current')} />
+        </Toggle>
       </div>
 
       {/* Image + Description */}
@@ -203,16 +190,16 @@ export function PokemonInfo({ pokemon, species, evolutionChain, title: Title = '
 
       {/* Tabs */}
       <Tabs defaultValue="stats" className="w-full">
-        <TabsList className="w-full justify-start bg-muted/50 p-1 rounded-lg">
-          <TabsTrigger value="stats" className="rounded-md">Stats</TabsTrigger>
-          <TabsTrigger value="evolution" className="rounded-md">Evolution</TabsTrigger>
-          <TabsTrigger value="moves" className="rounded-md">Moves</TabsTrigger>
-          <TabsTrigger value="breeding" className="rounded-md">Breeding</TabsTrigger>
+        <TabsList aria-label="About this Pokemon" className="w-full">
+          <TabsTrigger value="stats">Stats</TabsTrigger>
+          <TabsTrigger value="evolution">Evolution</TabsTrigger>
+          <TabsTrigger value="moves">Moves</TabsTrigger>
+          <TabsTrigger value="breeding">Breeding</TabsTrigger>
         </TabsList>
 
         {/* Stats Tab */}
         <TabsContent value="stats" className="pt-4">
-          <StatsChart stats={pokemon.stats} type={primaryType} />
+          <StatsChart name={formatPokemonName(pokemon.name)} stats={pokemon.stats} type={primaryType} />
         </TabsContent>
 
         {/* Evolution Tab */}
@@ -294,10 +281,10 @@ function InfoRow({ label, value }: { label: string; value: string }) {
 
 function PokemonDetailSkeleton() {
   return (
-    <div className="container mx-auto px-4 py-6">
-      <Card className="relative overflow-hidden border">
+    <div className="container mx-auto max-w-3xl px-4 pt-24 pb-24">
+      <Card className="relative overflow-hidden">
         <PokemonStripe />
-        <CardContent className="p-6 pl-8">
+        <CardContent className="pl-8">
           <PokemonInfoSkeleton />
         </CardContent>
       </Card>

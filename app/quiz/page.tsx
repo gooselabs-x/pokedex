@@ -11,9 +11,9 @@ export default function QuizPage() {
   return (
     <>
       <Header />
-      <div className="container mx-auto px-3">
+      <main className="container mx-auto px-3">
         <QuizGame />
-      </div>
+      </main>
     </>
   );
 }

@@ -10,53 +10,27 @@ interface QuizOptionsProps {
   isRevealed: boolean;
   onSelect: (answer: string) => void;
   disabled?: boolean;
-  compact?: boolean;
 }
 
-export function QuizOptions({
-  options,
-  selectedAnswer,
-  correctAnswer,
-  isRevealed,
-  onSelect,
-  disabled,
-  compact = false,
-}: QuizOptionsProps) {
-  const getButtonVariant = (option: string) => {
-    if (!isRevealed) return 'outline';
-
-    if (option === correctAnswer) return 'default';
-    if (option === selectedAnswer && option !== correctAnswer) return 'destructive';
-
-    return 'outline';
-  };
-
-  const getButtonClassName = (option: string) => {
-    if (!isRevealed) return '';
-
-    if (option === correctAnswer) {
-      return 'bg-green-500 hover:bg-green-500 text-white border-green-500';
-    }
-
-    return '';
-  };
-
+export function QuizOptions({ options, selectedAnswer, correctAnswer, isRevealed, onSelect, disabled }: QuizOptionsProps) {
   return (
-    <div className={cn('grid grid-cols-2', compact ? 'gap-2' : 'gap-3')}>
-      {options.map((option) => (
-        <Button
-          key={option}
-          variant={getButtonVariant(option)}
-          className={cn(
-            compact ? 'h-10 text-sm' : 'h-12 text-base',
-            getButtonClassName(option)
-          )}
-          onClick={() => onSelect(option)}
-          disabled={disabled || isRevealed}
-        >
-          {option}
-        </Button>
-      ))}
+    <div className="grid grid-cols-2 gap-2">
+      {options.map((option) => {
+        const isCorrect = isRevealed && option === correctAnswer;
+        const isWrong = isRevealed && option === selectedAnswer && !isCorrect;
+
+        return (
+          <Button
+            key={option}
+            variant={isCorrect ? 'default' : isWrong ? 'destructive' : 'outline'}
+            onClick={() => onSelect(option)}
+            disabled={disabled || isRevealed}
+            className={cn('h-10', (isCorrect || isWrong) && 'disabled:opacity-100', isCorrect && 'bg-success text-background')}
+          >
+            {option}
+          </Button>
+        );
+      })}
     </div>
   );
 }

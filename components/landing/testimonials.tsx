@@ -1,7 +1,7 @@
-"use client";
-
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Card } from "@/components/ui/card";
 import { Marquee } from "@/components/ui/marquee";
+import { SectionTitle } from "./section-title";
 
 const TRAINER_SPRITES_BASE = "https://play.pokemonshowdown.com/sprites/trainers";
 
@@ -11,7 +11,7 @@ const testimonials = [
     designation: "Pokemon Trainer",
     location: "Pallet Town",
     testimonial:
-      "This Pokedex helped me track all the Pokemon I've caught on my journey. The evolution chains are super helpful!",
+      "This Pokedex was with me through the whole journey. The evolution chains are super helpful!",
     avatar: `${TRAINER_SPRITES_BASE}/ash.png`,
   },
   {
@@ -51,62 +51,46 @@ const testimonials = [
     designation: "Champion",
     location: "Sinnoh Region",
     testimonial:
-      "Understanding type matchups is crucial for any champion. This tool makes it easy to study Pokemon weaknesses.",
+      "Every champion starts with the stats. Here I see the strong and the weak sides of a Pokemon at a glance.",
     avatar: `${TRAINER_SPRITES_BASE}/cynthia.png`,
   },
 ];
 
-function TestimonialCard({
-  testimonial,
-}: {
-  testimonial: (typeof testimonials)[0];
-}) {
+function TestimonialCard({ testimonial }: { testimonial: (typeof testimonials)[number] }) {
   return (
-    <div className="flex flex-col w-80 bg-background border rounded-xl p-5 mx-2">
-      <div className="flex items-center gap-3 mb-4">
-        <Avatar>
-          <AvatarImage src={testimonial.avatar} alt={testimonial.name} />
+    <Card className="w-80 gap-4 self-stretch p-5">
+      <div className="flex items-center gap-3">
+        <Avatar hoverEffect={false}>
+          <AvatarImage src={testimonial.avatar} alt="" />
           <AvatarFallback>{testimonial.name[0]}</AvatarFallback>
         </Avatar>
         <div>
-          <p className="font-semibold text-sm">{testimonial.name}</p>
+          <p className="text-sm font-semibold">{testimonial.name}</p>
           <p className="text-xs text-muted-foreground">
             {testimonial.designation} • {testimonial.location}
           </p>
         </div>
       </div>
-      <p className="text-sm text-muted-foreground italic">
-        &quot;{testimonial.testimonial}&quot;
-      </p>
-    </div>
+      <p className="text-sm text-muted-foreground italic">&quot;{testimonial.testimonial}&quot;</p>
+    </Card>
   );
 }
 
 export function Testimonials() {
   return (
-    <section id="testimonials" className="w-full py-16 xs:py-24 overflow-hidden">
-      <h2 className="text-3xl xs:text-4xl sm:text-5xl font-bold tracking-tight text-center px-6">
-        Loved by Trainers
-      </h2>
-      <p className="mt-4 text-center text-muted-foreground max-w-2xl mx-auto px-6">
-        See what Pokemon trainers around the world are saying
-      </p>
+    <section id="testimonials" className="w-full py-16 md:py-24">
+      <div className="mx-auto max-w-screen-xl px-6">
+        <SectionTitle note="See what Pokemon trainers around the world are saying">Loved by Trainers</SectionTitle>
+      </div>
 
-      <div className="mt-12 relative">
-        <Marquee pauseOnHover className="[--duration:80s]">
-          {testimonials.map((testimonial) => (
-            <TestimonialCard key={testimonial.name} testimonial={testimonial} />
-          ))}
-        </Marquee>
-        <Marquee reverse pauseOnHover className="[--duration:80s] mt-4">
-          {[...testimonials].reverse().map((testimonial) => (
-            <TestimonialCard key={testimonial.name} testimonial={testimonial} />
-          ))}
-        </Marquee>
-
-        {/* Gradient overlays */}
-        <div className="pointer-events-none absolute inset-y-0 left-0 w-1/6 bg-gradient-to-r from-background to-transparent" />
-        <div className="pointer-events-none absolute inset-y-0 right-0 w-1/6 bg-gradient-to-l from-background to-transparent" />
+      <div className="mt-12 space-y-4">
+        {[testimonials, [...testimonials].reverse()].map((row, index) => (
+          <Marquee key={index} reverse={index === 1} pauseOnHover duration={80} repeat={3} gap={16} fade={64}>
+            {row.map((testimonial) => (
+              <TestimonialCard key={testimonial.name} testimonial={testimonial} />
+            ))}
+          </Marquee>
+        ))}
       </div>
     </section>
   );

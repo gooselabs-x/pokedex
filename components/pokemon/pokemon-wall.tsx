@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import Image, { getImageProps } from 'next/image';
 import { CardsInPopup } from '@/components/pokemon/cards-in-popup';
-import { NothingFound, useFoundPokemon } from '@/components/pokemon/pokemon-list-provider';
+import { NothingFound } from '@/components/pokemon/nothing-found-lazy';
+import { useFoundPokemon } from '@/components/pokemon/pokemon-list-provider';
 import { InfiniteGrid } from '@/components/ui/infinite-grid';
 import { formatPokemonName, getPokemonImageUrl } from '@/lib/api/pokeapi';
 import { TOTAL_POKEMON } from '@/lib/constants/generations';
@@ -181,7 +182,7 @@ export function PokemonWall() {
         wheel
         remember="pokemon-wall"
         label="Pokemon wall"
-        className="h-[calc(100svh-4rem)] max-h-none rounded-none bg-background"
+        className="h-svh max-h-none rounded-none bg-background"
       />
     </CardsInPopup>
   );

@@ -9,7 +9,7 @@ import { LogoCloud } from "./logo-cloud";
 
 export function Hero() {
   return (
-    <section className="relative w-full min-h-[calc(100vh-6rem)] flex flex-col items-center justify-center px-6 py-16 pb-24 sm:pb-16">
+    <section className="relative w-full overflow-x-clip min-h-[calc(100vh-6rem)] flex flex-col items-center justify-center px-6 py-16 pb-24 sm:pb-16">
       {/* Goes under the floating header, the page has a gap of 5rem for it */}
       <div className="absolute inset-x-0 -top-20 bottom-0">
         <PokemonBackdrop />
@@ -19,7 +19,7 @@ export function Hero() {
 
       {/* The wall is dragged through the text, only links and buttons catch the pointer */}
       <div className="pointer-events-none relative flex w-full flex-col items-center [&_a]:pointer-events-auto">
-        <Badge variant="outline" className="px-4 py-1.5 rounded-full mb-6 bg-background">
+        <Badge variant="outline" size="lg" className="mb-6 bg-background">
           1000+ Pokemon Available!
         </Badge>
 
@@ -35,22 +35,18 @@ export function Hero() {
         </p>
 
         <div className="mt-10 flex flex-col sm:flex-row gap-4 justify-center w-full sm:w-auto px-4 sm:px-0">
-          <HoverLink href="/pokemon" className="w-full sm:w-auto">
-            <Button size="lg" className="w-full sm:w-auto rounded-full px-8">
+          <Button asChild size="lg" className="rounded-full px-8">
+            <HoverLink href="/pokemon">
               Explore Pokedex
-              <ArrowRight className="ml-2 h-4 w-4" />
-            </Button>
-          </HoverLink>
-          <HoverLink href="/quiz" className="w-full sm:w-auto">
-            <Button
-              size="lg"
-              variant="outline"
-              className="w-full sm:w-auto rounded-full px-8"
-            >
-              <Gamepad2 className="mr-2 h-4 w-4" />
+              <ArrowRight />
+            </HoverLink>
+          </Button>
+          <Button asChild size="lg" variant="outline" className="rounded-full px-8">
+            <HoverLink href="/quiz">
+              <Gamepad2 />
               Play Quiz
-            </Button>
-          </HoverLink>
+            </HoverLink>
+          </Button>
         </div>
 
         <LogoCloud />

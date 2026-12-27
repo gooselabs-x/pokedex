@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react';
+
 // Типы для Pokemon API
 
 export interface PokemonListResponse {
@@ -176,6 +178,7 @@ export const TYPE_COLORS: Record<PokemonTypeName, string> = {
   fairy: 'bg-pink-300 text-neutral-950',
 };
 
+/** For the charts: at least 3:1 on the dark card */
 export const TYPE_COLORS_HEX: Record<PokemonTypeName, string> = {
   normal: '#9ca3af',
   fire: '#f97316',
@@ -183,7 +186,7 @@ export const TYPE_COLORS_HEX: Record<PokemonTypeName, string> = {
   grass: '#22c55e',
   electric: '#facc15',
   ice: '#22d3ee',
-  fighting: '#b91c1c',
+  fighting: '#ef4444',
   poison: '#a855f7',
   ground: '#d97706',
   flying: '#818cf8',
@@ -191,8 +194,8 @@ export const TYPE_COLORS_HEX: Record<PokemonTypeName, string> = {
   bug: '#84cc16',
   rock: '#78716c',
   ghost: '#7c3aed',
-  dragon: '#4f46e5',
-  dark: '#1f2937',
+  dragon: '#6366f1',
+  dark: '#6b7280',
   steel: '#94a3b8',
   fairy: '#f9a8d4',
 };
@@ -218,6 +221,15 @@ export const TYPE_BG_COLORS: Record<PokemonTypeName, string> = {
   steel: 'bg-slate-400 text-neutral-950',
   fairy: 'bg-pink-300 text-neutral-950',
 };
+
+/** Theme of one GooseUI part (a badge, a toggle): inside it the primary colour is the colour of the type. */
+export function typeTheme(type: PokemonTypeName, colors = TYPE_COLORS): CSSProperties {
+  const [background, text] = colors[type].split(' ');
+  return {
+    '--primary': `var(--color-${background.slice('bg-'.length)})`,
+    '--primary-foreground': `var(--color-${text.slice('text-'.length)})`,
+  } as CSSProperties;
+}
 
 /** Answer of /api/pokemon/[id]: the card of a Pokemon in one piece */
 export interface PokemonCardData {

@@ -12,6 +12,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Installed from GooseUI with the shadcn CLI, checked there:
+    "components/ui/**",
+    "components/blocks/**",
+    "lib/slot.tsx",
   ]),
 ]);
 
