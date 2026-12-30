@@ -6,14 +6,18 @@ set -e
 cd "$(dirname "$0")/.."
 git pull -q --ff-only
 export TAG="${TAG:-$(git rev-parse HEAD)}"
-repo=ghcr.io/goosen-x/pokedex
+repo=ghcr.io/gooselabs-x/pokedex
+export IMAGE_REPO="$repo"
 before=$(docker inspect -f '{{.Config.Image}}' pokedex 2>/dev/null || true)
 
 # Сразу после пуша образ ещё собирается: ждём до пяти минут
 i=0
-until error=$(docker pull -q "$repo:$TAG" 2>&1 >/dev/null); do
+until docker image inspect "$repo:$TAG" >/dev/null 2>&1 || error=$(docker pull -q "$repo:$TAG" 2>&1 >/dev/null); do
+	case "$error" in
+		*denied*|*unauthorized*) echo "Скачивание из GHCR закрыто. Запустите deploy/from-actions.sh на Mac."; exit 1 ;;
+	esac
 	i=$((i + 1))
-	[ "$i" -lt 60 ] || { echo "Образ $repo:$TAG не скачался: $error"; echo "Сборка: gh run list -R goosen-x/pokedex"; exit 1; }
+	[ "$i" -lt 60 ] || { echo "Образ $repo:$TAG не скачался: $error"; echo "Сборка: gh run list -R gooselabs-x/pokedex"; exit 1; }
 	sleep 5
 done
 
@@ -21,7 +25,7 @@ up() { docker compose -f deploy/compose.yml up -d --wait --wait-timeout 60; }
 if ! up; then
 	docker logs --tail 40 pokedex || true
 	case "$before" in
-		"$repo":*) TAG="${before##*:}"; echo "$repo не поднялся, возвращаю $TAG"; up ;;
+		"$repo":*|ghcr.io/goosen-x/pokedex:*) IMAGE_REPO="${before%:*}"; TAG="${before##*:}"; echo "$repo не поднялся, возвращаю $TAG"; up ;;
 		*) echo "$repo не поднялся, прошлой версии нет" ;;
 	esac
 	exit 1

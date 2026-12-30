@@ -2,7 +2,7 @@
 name: pokedex
 services:
   app:
-    image: ghcr.io/goosen-x/pokedex:${TAG:-latest}
+    image: ${IMAGE_REPO:-ghcr.io/gooselabs-x/pokedex}:${TAG:-latest}
     container_name: pokedex
     restart: unless-stopped
     mem_limit: 512m
