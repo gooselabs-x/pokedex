@@ -17,7 +17,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  IMAGE: ghcr.io/goosen-x/pokedex
+  IMAGE: ghcr.io/${{ github.repository }}
   NEXT_TELEMETRY_DISABLED: 1
 
 jobs:
@@ -68,3 +68,22 @@ jobs:
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
           docker push $IMAGE:${{ github.sha }}
           docker push $IMAGE:latest
+
+      # После переноса новый пакет GHCR может быть закрыт для анонимного скачивания.
+      # В таком случае сохраняем проверенный образ для передачи по SSH без токена на сервере.
+      - name: Проверить скачивание без входа в GHCR
+        id: download
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          if ! DOCKER_CONFIG="$(mktemp -d)" docker manifest inspect "$IMAGE:$GITHUB_SHA" >/dev/null; then
+            docker save "$IMAGE:$GITHUB_SHA" | gzip -1 > "$RUNNER_TEMP/pokedex.tar.gz"
+            echo "archive=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/upload-artifact@v7
+        if: steps.download.outputs.archive == 'true'
+        with:
+          name: pokedex-${{ github.sha }}
+          path: ${{ runner.temp }}/pokedex.tar.gz
+          compression-level: 0
+          retention-days: 3
+          overwrite: true

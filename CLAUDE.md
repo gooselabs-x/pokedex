@@ -116,7 +116,7 @@ npm run lint     # ESLint check
 
 ## Build and deploy
 
-GitHub Actions (`.github/workflows/build.yml`) checks types, builds the site and pushes the image to `ghcr.io/goosen-x/pokedex` after a push to `main`. Then `ssh goosen /root/pokedex/deploy/deploy.sh` downloads the image and restarts the site; if the new version does not come up, the script puts the previous one back. Resized pictures and answers of PokeAPI live in a Docker volume and survive a deploy.
+GitHub Actions (`.github/workflows/build.yml`) checks types, builds the site and pushes the image to `ghcr.io/gooselabs-x/pokedex` after a push to `main`. Then `ssh goosen /root/pokedex/deploy/deploy.sh` downloads the image and restarts the site; if the new version does not come up, the script puts the previous one back. Resized pictures and answers of PokeAPI live in a Docker volume and survive a deploy.
 
 ## Adding GooseUI Components
 
@@ -147,3 +147,5 @@ The `@gooseui` registry is set in `components.json`. Components go to `component
 
 ### Modify filters
 Edit `stores/filter-store.ts` for new filter options.
+
+If the new GHCR package denies anonymous pulls, run `deploy/from-actions.sh` on the Mac within three days of a successful main build. This copies the same tested image over SSH and runs the normal deploy script. No GitHub credentials are stored on goosen.
