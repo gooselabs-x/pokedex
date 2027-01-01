@@ -21,6 +21,11 @@ env:
   NEXT_TELEMETRY_DISABLED: 1
 
 jobs:
+  gooseui:
+    permissions:
+      contents: read
+    uses: gooselabs-x/gooseui/.github/workflows/site-check.yml@fe7bc037fac251a34fbd31778b69ab615d1b2dd2 # cli-v0.3.0
+
   check:
     name: Типы и линтер
     runs-on: ubuntu-latest
@@ -36,6 +41,7 @@ jobs:
       - run: npm run lint
 
   build:
+    needs: gooseui
     name: Сборка
     runs-on: ubuntu-latest
     timeout-minutes: 10
